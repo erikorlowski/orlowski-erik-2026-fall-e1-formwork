@@ -28,7 +28,7 @@ if (!source) {
 }
 
 // Node runs TypeScript by stripping its types, but not .tsx: copy the pure modules as .ts
-const MODULES = ["javaImports", "commandTemplates", "javaOutline", "codeRecipes"]
+const MODULES = ["javaImports", "commandTemplates", "javaOutline", "methodDraft", "codeRecipes"]
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "formwork-recipes-"))
 for (const name of MODULES) {
     const file = path.join(source, `${name}.tsx`)
@@ -191,12 +191,41 @@ function templateFiles(commands) {
 /* ---------- 2. Code Wizard recipes ---------- */
 
 /** Where to try each recipe: File, a line matching this text (the code goes after it), and values to use. */
+// The "New method" recipe keeps its method as JSON, as the Create pages' method form edits it
+const method = (m) => ({
+    method: JSON.stringify({
+        id: "m", name: "", returnType: "void", access: "public", params: [], collapsed: false,
+        factory: { enabled: false, display: "", shape: "once", stopMethod: "", condition: "", returnTypeBefore: "void" },
+        trigger: { enabled: false, name: "" },
+        ...m,
+        factory: { enabled: false, display: "", shape: "once", stopMethod: "", condition: "", returnTypeBefore: "void", ...(m.factory ?? {}) },
+        trigger: { enabled: false, name: "", ...(m.trigger ?? {}) },
+    }),
+})
+
 const TRIES = [
-    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "command-factory", values: { name: "runUntilLoaded", shape: "until", call: "setVoltage", value: "6.0" } },
-    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "command-factory", values: { name: "runForTime", shape: "time", seconds: "2" } },
-    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "command-factory", values: { name: "runRepeat", shape: "repeat" } },
-    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "command-factory", values: { name: "runOnceOnly", shape: "once" } },
-    ...["once", "loop", "thenStop", "until"].map((shape) => ({ file: "subsystems/Intake.java", after: /^\s*public void stop\(\) \{$/, endOfMember: true, recipe: "factory-from-method", values: { method: "setSpeed", name: `setSpeed${shape}`, shape, stop: "stop" } })),
+    // New method: a plain one with parameters, a command factory of every shape, a boolean with a Trigger,
+    // one in RobotContainer (no factory or Trigger there), and one Java can't tell from an existing method
+    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "scaledSpeed", returnType: "double", params: [{ id: "p1", name: "scale", type: "double" }, { id: "p2", name: "", type: "" }] }) },
+    ...["once", "loop", "thenStop", "until"].map((shape) => ({ file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: `feed${shape}`, returnType: "Command", params: [{ id: "p1", name: "volts", type: "double" }],
+            factory: { enabled: true, shape, stopMethod: "stop", condition: shape === "until" ? "this::hasGamePiece" : "" } }) })),
+    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "isJammed", returnType: "boolean", trigger: { enabled: true, name: "" } }) },
+    { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "configureAutos", access: "private" }) },
+    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "hasGamePiece", returnType: "boolean" }), expectErrors: ["name"] },
+    // A command factory outside a Subsystem / Mechanism runs on one of its fields: intake.run(…), intake::stop
+    ...["once", "loop", "thenStop", "until"].map((shape) => ({ file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: `intake${shape}`, returnType: "Command",
+            factory: { enabled: true, on: "intake", shape, stopMethod: "stop", condition: shape === "until" ? "intake::hasGamePiece" : "" } }) })),
+    { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "noTarget", returnType: "Command", factory: { enabled: true, on: "" } }), expectErrors: ["factory.on"] },
+    // A factory the sequence below uses (factories are made with New method)
+    { file: "subsystems/Intake.java", after: /^\s*public boolean hasGamePiece\(\) \{$/, endOfMember: true, recipe: "new-method",
+        values: method({ name: "runOnceOnly", returnType: "Command", factory: { enabled: true, shape: "once" } }) },
     { file: "subsystems/Intake.java", after: /^\s*private final DigitalInput/, recipe: "trigger-from-sensor", values: { name: "loaded", debounce: "0.1" } },
     { file: "subsystems/Intake.java", after: /^\s*private final DigitalInput/, recipe: "trigger-from-method", values: { name: "gamePieceTrigger" } },
     { file: "subsystems/Intake.java", after: /^\s*public Intake\(\) \{$/, recipe: "default-command", values: { command: "stopCommand" } },
@@ -317,6 +346,11 @@ function runRecipes(commands, files) {
         if (Object.keys(blankErrors).length) fail(`${where} (fields empty)`, `blocks Insert: ${JSON.stringify(blankErrors)}`)
         else checkFile(`${where} (fields empty)`, recipes.applyEdits(text, recipes.plan(ctx, recipe.render(ctx, blank)).edits), commands)
         const errors = recipe.validate(ctx, values)
+        if (t.expectErrors) {
+            // A try that must be refused, with an error on each of these fields
+            for (const key of t.expectErrors) if (!errors[key]) fail(where, `no error on ${key} (errors: ${JSON.stringify(errors)})`)
+            continue
+        }
         if (Object.keys(errors).length) {
             fail(where, `validation: ${JSON.stringify(errors)}`)
             continue

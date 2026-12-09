@@ -508,7 +508,8 @@ A checklist of the project's Subsystems. It replaces the earlier plan to use Lis
 | `javaImports.tsx` | Where each class comes from in each style (`org.wpilib.command2`, `org.wpilib.command3`, or `edu.wpi.first` before 2027), and adding missing imports to a File. Pure code. |
 | `commandTemplates.tsx` | The command code shared by the Create pages and the Code Wizard: factory methods of four shapes, Triggers, v2 and v3 Command classes, the v3 `stop()` default command. Pure code. |
 | `javaOutline.tsx` | A forgiving outline of a Java File (class, fields, methods, what kind of File, what's around a line) for the Code Wizard. Pure code. |
-| `codeRecipes.tsx` | The Code Wizard's recipes. Pure code, checked by `scripts/check-recipes.mjs`. |
+| `codeRecipes.tsx` | The Code Wizard's recipes. Pure code, checked by `scripts/check-recipes.mjs`. The **New method** recipe (in any class body) shows the Create pages' method form (`MethodFields` in `CreateFormParts.tsx`) instead of recipe fields, and keeps the method as JSON in its values. |
+| `methodDraft.tsx` | One method as the Create pages and the Code Wizard edit it: the draft types, the Java it becomes (plain method, command factory, Trigger field) and its checks. Pure code, shared by `javaGenerator.tsx`, `createStore.tsx` and `codeRecipes.tsx`, and checked by `scripts/check-recipes.mjs`. |
 | `codeWizard.tsx` | The Code Wizard panel and its CodeMirror widget. |
 
 **Also (Convex and Home):** `convexClient.tsx` (one Convex client and sign-in for the page, function references, which deployment by hostname), `workspace.tsx` (the selected Computer, Team and Computers), `homeStore.tsx` (Home and Register Team state and actions), `folderAccess.tsx` (folder picker, IndexedDB, permission), `aiContext.tsx` (which Files go with an AI request), `ComputerList.tsx` (the computer list on Home) and `teamOverrides.tsx` (the overrides on Home, Register Team and the Top Bars).
