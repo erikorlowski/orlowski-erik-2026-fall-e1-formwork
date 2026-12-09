@@ -244,6 +244,7 @@ One device being added to a Subsystem.
   - one **Device Parameter Field** for each of that device's Device Parameters
   - for a motor (TalonFX, SparkMax, PWMSparkMax): **Follows another motor** (motor-followers-plan.md): a checkbox, then a **Leader** drop-down (motors of the same type on the form that don't follow one themselves) and **Spins opposite to the leader**. A follower's Inverted setting (and a TalonFX's Neutral Mode) is hidden, since the leader and Spins opposite decide it. The card title adds "follows leftMotor". A leader can have several followers. A TalonFX follower on a different CAN Bus than its leader gets a warning.
   - Icon Button (remove device)
+- **Code:** the card (`HardwareDeviceEditor` in `CreateFormParts.tsx`) wraps **`DeviceFields`**, the form itself, which takes its actions, leader choices, errors and warnings as props. The Code Wizard's **Hardware device** recipe shows the same `DeviceFields` (existing-class-devices-plan.md), as **New method** shows `MethodFields`.
 - **Data:** Hardware Device and Device Parameter (Framer CMS)
 - **Workflow:** 8
 
@@ -510,6 +511,7 @@ A checklist of the project's Subsystems. It replaces the earlier plan to use Lis
 | `commandTemplates.tsx` | The command code shared by the Create pages and the Code Wizard: factory methods of four shapes, Triggers, v2 and v3 Command classes, the v3 `stop()` default command. Pure code. |
 | `javaOutline.tsx` | A forgiving outline of a Java File (class, fields, methods, what kind of File, what's around a line) for the Code Wizard. Pure code. |
 | `codeRecipes.tsx` | The Code Wizard's recipes. Pure code, checked by `scripts/check-recipes.mjs`. The **New method** recipe (in any class body) shows the Create pages' method form (`MethodFields` in `CreateFormParts.tsx`) instead of recipe fields, and keeps the method as JSON in its values. |
+| `deviceCode.tsx` | One hardware device's Java, from its catalog entry: the field, and its setup for the constructor (configuration object, setters, following another motor), plus the device draft types. Pure code, shared by `javaGenerator.tsx` (Create Subsystem) and `codeRecipes.tsx` (the **Hardware device** recipe), and checked by `scripts/check-recipes.mjs` with every device in `seed/catalog.json`. |
 | `methodDraft.tsx` | One method as the Create pages and the Code Wizard edit it: the draft types, the Java it becomes (plain method, command factory, Trigger field) and its checks. Pure code, shared by `javaGenerator.tsx`, `createStore.tsx` and `codeRecipes.tsx`, and checked by `scripts/check-recipes.mjs`. |
 | `codeWizard.tsx` | The Code Wizard panel and its CodeMirror widget. |
 

@@ -28,7 +28,7 @@ if (!source) {
 }
 
 // Node runs TypeScript by stripping its types, but not .tsx: copy the pure modules as .ts
-const MODULES = ["javaImports", "commandTemplates", "javaOutline", "methodDraft", "codeRecipes"]
+const MODULES = ["javaImports", "commandTemplates", "javaOutline", "methodDraft", "deviceCode", "codeRecipes"]
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "formwork-recipes-"))
 for (const name of MODULES) {
     const file = path.join(source, `${name}.tsx`)
@@ -41,6 +41,7 @@ const imports = await load("javaImports")
 const templates = await load("commandTemplates")
 const outline = await load("javaOutline")
 const recipes = await load("codeRecipes")
+const deviceCode = await load("deviceCode")
 
 let failures = 0
 const fail = (where, message) => {
@@ -222,6 +223,17 @@ function templateFiles(commands) {
         "}",
     ]
     add("frc.robot.subsystems", "Lift", liftBody)
+    // Every catalog device, each setting filled with its example value, as Create Subsystem and the Hardware device recipe write it
+    const all = DEVICES.map((d) => deviceCode.deviceBlock(d, Object.fromEntries(d.params.map((p) => [p.id, deviceCode.exampleValue(d, p)])), { field: `${d.id}Device` }))
+    add("frc.robot.subsystems", "AllDevices", [
+        commands === "v3" ? "public class AllDevices implements Mechanism {" : "public class AllDevices extends SubsystemBase {",
+        ...all.map((b) => `    ${b.fieldLine}`),
+        "",
+        "    public AllDevices() {",
+        ...all.flatMap((b, i) => [...(i && b.setup.length ? [""] : []), ...b.setup.map((l) => `        ${l}`)]),
+        "    }",
+        "}",
+    ])
     const lift = files["src/main/java/frc/robot/subsystems/Lift.java"]
     for (const wanted of [
         "rightLift.setControl(new Follower(leftLift.getDeviceID(), MotorAlignmentValue.Opposed));",
@@ -308,10 +320,21 @@ function lineOf(text, re, endOfMember) {
     return member ? member.endLine : index + 1
 }
 
+// The catalog's hardware devices (seed/catalog.json, as catalog.tsx reads them from Convex), for the Hardware device recipe
+const seedCatalog = JSON.parse(fs.readFileSync(new URL("../seed/catalog.json", import.meta.url), "utf8"))
+const DEVICES = seedCatalog.hardwareDevices.map((d) => ({
+    id: d.slug, title: d.title, shortTitle: d.shortTitle ?? d.title, tooltip: d.tooltip ?? "", constructorStyle: d.constructorStyle,
+    params: seedCatalog.deviceParameters.filter((p) => p.hardwareDeviceSlug === d.slug)
+        .map((p) => ({ id: p.slug, title: p.title, inConstructor: p.configuredInInitialConstructor, configurationStyle: p.configurationStyle })),
+}))
+
 /** What the wizard reads from the project when it opens. */
 function projectContext(files) {
-    return recipes.projectContextOf(Object.entries(files).map(([id, text]) => ({ id, text })))
+    return { ...recipes.projectContextOf(Object.entries(files).map(([id, text]) => ({ id, text }))), devices: DEVICES }
 }
+
+/** The Hardware device recipe's values: the device as JSON (its leader is a field name), plus the recipe's own fields. */
+const device = (d, extra = {}) => ({ device: JSON.stringify({ typeId: "", name: "", values: {}, follows: { enabled: false, leaderId: "", opposed: false }, ...d }), ...extra })
 
 // Stand-ins for a WPILib 2027 Robot class and op mode, to check bindings there (and that a private controller
 // of Robot isn't offered in an op mode). Not written to the fixtures: their base classes aren't known yet.
@@ -336,6 +359,84 @@ function checksOnlyFiles(commands) {
             commands === "v3" ? "public class Arm implements Mechanism {" : "public class Arm extends SubsystemBase {",
             "    public Command raiseCommand() {",
             "        return null;",
+            "    }",
+            "}", "",
+        ].join("\n"),
+        // The constructor styles of existing-class-devices-plan.md §2, for the Hardware device recipe
+        [`${CHECKS_ONLY}devices/CtreLift.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class CtreLift implements Mechanism {" : "public class CtreLift extends SubsystemBase {",
+            "    private final TalonFX leader = new TalonFX(10, new CANBus(\"rio\"));",
+            "    private final MotionMagicVoltage request = new MotionMagicVoltage(0);", "",
+            "    public CtreLift() {",
+            "        var cfg = new TalonFXConfiguration(); // shared config { not a block }",
+            "        cfg.Slot0.kP = 2.4;",
+            "        leader.getConfigurator().apply(cfg);",
+            "        String note = \"braces { in strings }\";",
+            "    }", "",
+            "    public void setHeight(double h) { leader.setControl(request.withPosition(h)); }",
+            "}", "",
+        ].join("\n"),
+        [`${CHECKS_ONLY}devices/RevArm.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class RevArm implements Mechanism {" : "public class RevArm extends SubsystemBase {",
+            "    private final SparkMax armMotor;",
+            "    private final RelativeEncoder encoder;", "",
+            "    public RevArm() {",
+            "        armMotor = new SparkMax(CANPort.CAN_S0, 5, MotorType.kBrushless);",
+            "        armMotor.configure(Configs.Arm.armConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);",
+            "        encoder = armMotor.getEncoder();",
+            "    }",
+            "}", "",
+        ].join("\n"),
+        [`${CHECKS_ONLY}devices/Feeder.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class Feeder implements Mechanism {" : "public class Feeder extends SubsystemBase {",
+            "    private final TalonFX belt;", "",
+            "    public Feeder() {",
+            "        this(new TalonFX(20, new CANBus(CANPort.CAN_S0)));",
+            "    }", "",
+            "    Feeder(TalonFX belt) {",
+            "        this.belt = belt;",
+            "        configureMotors();",
+            "    }", "",
+            "    private void configureMotors() {",
+            "        TalonFXConfiguration config = new TalonFXConfiguration();",
+            "        belt.getConfigurator().apply(config);",
+            "    }", "",
+            "    private void unused() {",
+            "    }",
+            "}", "",
+        ].join("\n"),
+        [`${CHECKS_ONLY}devices/Climber.java`]: [
+            "package frc.robot.subsystems;", "",
+            "@Logged",
+            commands === "v3" ? "public class Climber implements Mechanism {" : "public class Climber extends SubsystemBase {",
+            "    private final List<DoubleSolenoid> pistons = new ArrayList<>();",
+            "    public boolean isUp() {",
+            "        return false;",
+            "    }",
+            "}", "",
+        ].join("\n"),
+        [`${CHECKS_ONLY}devices/Leds.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class Leds implements Mechanism {" : "public class Leds extends SubsystemBase {",
+            "    private static final int LENGTH;",
+            "    static { LENGTH = 60; }",
+            "    private final PWMSparkMax left = new PWMSparkMax(0);",
+            "    public Leds() { left.setInverted(true); }",
+            "}", "",
+        ].join("\n"),
+        [`${CHECKS_ONLY}devices/Wrist.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class Wrist<T> implements Mechanism" : "public class Wrist<T> extends SubsystemBase",
+            "{",
+            "    private final TalonFX motor = new TalonFX(3, new CANBus(CANPort.CAN_S0));", "",
+            "    @SuppressWarnings(\"unused\")",
+            "    public Wrist()",
+            "    {",
+            "        TalonFXConfiguration config = new TalonFXConfiguration();",
+            "        motor.getConfigurator().apply(config);",
             "    }",
             "}", "",
         ].join("\n"),
@@ -383,6 +484,47 @@ function runRecipes(commands, files) {
             ].map((values) => ({ file: "subsystems/Intake.java", after: /^\s*return run\(coroutine -> \{$/, recipe: "coroutine-methods", values }))
             : [{ file: "subsystems/Intake.java", after: /^\s*public Intake\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} }]),
         { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} },
+        // Hardware device (existing-class-devices-plan.md). In the fixture project (compiled by hand): a TalonFX
+        // follower from the class body, set up in the empty constructor; a SparkMax from inside the constructor
+        { file: "subsystems/Elevator.java", after: /^\s*private final DigitalInput beamBreak/, recipe: "hardware-device",
+            values: device({ typeId: "talonfx", name: "rightRoller", values: { "talonfx-device-id": "13", "talonfx-can-bus": "new CANBus(CANPort.CAN_S0)", "talonfx-stator-current-limit": "60", "talonfx-inverted": "InvertedValue.Clockwise_Positive" }, follows: { enabled: true, leaderId: "roller", opposed: true } }),
+            contains: ["private final TalonFX rightRoller = new TalonFX(13, new CANBus(CANPort.CAN_S0)); // Follows roller", "rightRoller.setControl(new Follower(roller.getDeviceID(), MotorAlignmentValue.Opposed));", "import com.ctre.phoenix6.controls.Follower;"],
+            absent: ["MotorOutput.Inverted"] },
+        { file: "subsystems/Intake.java", after: /^\s*public Intake\(\) \{$/, recipe: "hardware-device",
+            values: device({ typeId: "sparkmax", name: "pivot", values: { "sparkmax-can-port": "CANPort.CAN_S1", "sparkmax-can-id": "21", "sparkmax-motor-type": "MotorType.kBrushless", "sparkmax-idle-mode": "IdleMode.kBrake" } }),
+            contains: ["    private final SparkMax pivot = new SparkMax(CANPort.CAN_S1, 21, MotorType.kBrushless);\n\n    public Intake() {\n        // pivot\n", "pivotConfig.idleMode(IdleMode.kBrake);"] },
+        // v3: in a mechanism with FormWork's stop(): the setup goes before setDefaultCommand(stop()), the motor into stop()
+        ...(commands === "v3" ? [{ file: "subsystems/Shooter.java", after: /^\s*private final SparkMax flywheel/, recipe: "hardware-device",
+            values: device({ typeId: "sparkmax", name: "hood", values: { "sparkmax-can-port": "CANPort.CAN_S1", "sparkmax-can-id": "6", "sparkmax-motor-type": "MotorType.kBrushless", "sparkmax-smart-current-limit": "20" } }),
+            contains: ["            hood.stopMotor();", "hoodConfig.smartCurrentLimit(20);\n        hood.configure(hoodConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);\n\n        setDefaultCommand(stop());"] }] : []),
+        // Refused: a name that's taken, a follower with no motor of its type to follow; warned: a duplicate ID
+        { file: "subsystems/Intake.java", after: /^\s*private final DigitalInput beamBreak/, recipe: "hardware-device",
+            values: device({ typeId: "talonfx", name: "roller" }), expectErrors: ["wizard.device.name"] },
+        { file: "subsystems/Intake.java", after: /^\s*private final DigitalInput beamBreak/, recipe: "hardware-device",
+            values: device({ typeId: "pwmsparkmax", follows: { enabled: true, leaderId: "", opposed: false } }), expectErrors: ["wizard.device.follows.leader"] },
+        { file: "devices/CtreLift.java", after: /^\s*private final MotionMagicVoltage request/, recipe: "hardware-device", expectWarnings: ["wizard.device.param.talonfx-device-id"],
+            values: device({ typeId: "talonfx", name: "follower", values: { "talonfx-device-id": "10", "talonfx-can-bus": "new CANBus(\"rio\")" }, follows: { enabled: true, leaderId: "leader", opposed: false } }),
+            contains: ["        String note = \"braces { in strings }\";\n\n        // follower\n        follower.setControl(new Follower(leader.getDeviceID(), MotorAlignmentValue.Aligned));\n    }"] },
+        // The constructor styles: REV (fields assigned in the constructor), this(...) delegation, a setup method no
+        // constructor calls, no constructor, a one-line constructor, Allman braces with an annotation
+        { file: "devices/RevArm.java", after: /^\s*private final RelativeEncoder encoder/, recipe: "hardware-device",
+            values: device({ typeId: "sparkmax", name: "follower", values: { "sparkmax-can-port": "CANPort.CAN_S0", "sparkmax-can-id": "6", "sparkmax-motor-type": "MotorType.kBrushless" }, follows: { enabled: true, leaderId: "armMotor", opposed: true } }),
+            contains: ["        encoder = armMotor.getEncoder();\n\n        // follower\n        SparkMaxConfig followerConfig = new SparkMaxConfig();\n        followerConfig.follow(armMotor, true);"] },
+        { file: "devices/Feeder.java", after: /^\s*private final TalonFX belt/, recipe: "hardware-device",
+            values: device({ typeId: "talonfx", name: "kicker", values: { "talonfx-device-id": "21", "talonfx-can-bus": "new CANBus(CANPort.CAN_S0)", "talonfx-neutral-mode": "NeutralModeValue.Brake" } }),
+            contains: ["        configureMotors();\n\n        // kicker\n", "        this(new TalonFX(20, new CANBus(CANPort.CAN_S0)));\n    }"] },
+        { file: "devices/Feeder.java", after: /^\s*private void unused\(\) \{$/, recipe: "hardware-device", expectWarnings: [""],
+            values: device({ typeId: "pwmsparkmax", name: "agitator", values: { "pwmsparkmax-channel": "4", "pwmsparkmax-inverted": "true" } }),
+            contains: ["    private void unused() {\n        // agitator\n        agitator.setInverted(true);"] },
+        { file: "devices/Climber.java", after: /^\s*private final List<DoubleSolenoid> pistons/, recipe: "hardware-device",
+            values: device({ typeId: "pwmsparkmax", name: "winch", values: { "pwmsparkmax-channel": "3", "pwmsparkmax-inverted": "true" } }),
+            contains: ["    public Climber() {\n        // winch\n        winch.setInverted(true);\n    }\n\n    public boolean isUp()"] },
+        { file: "devices/Leds.java", after: /^\s*private final PWMSparkMax left/, recipe: "hardware-device", keeps: false,
+            values: device({ typeId: "pwmsparkmax", name: "right", values: { "pwmsparkmax-channel": "1" }, follows: { enabled: true, leaderId: "left", opposed: false } }),
+            contains: ["    public Leds() {\n        left.setInverted(true);\n\n        // right\n        left.addFollower(right);\n        right.setInverted(true); // Inverted like left\n    }"] },
+        { file: "devices/Wrist.java", after: /^\s*private final TalonFX motor/, recipe: "hardware-device",
+            values: device({ typeId: "cancoder", name: "wristEncoder", values: { "cancoder-device-id": "4", "cancoder-can-bus": "new CANBus(CANPort.CAN_S0)", "cancoder-magnet-offset": "0.25" } }),
+            contains: ["        motor.getConfigurator().apply(config);\n\n        // wristEncoder\n", "    }\n}"] },
     ]
     for (const t of tries) {
         const id = Object.keys(files).find((f) => f.endsWith(t.file))
@@ -416,6 +558,8 @@ function runRecipes(commands, files) {
         // validates and writes code that passes the checks (with TODOs where the values would go)
         const choices = new Set(recipe.fields(ctx, values).filter((f) => f.kind === "choice" || f.kind === "check").map((f) => f.key))
         const blank = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, choices.has(k) ? v : ""]))
+        // The device form left empty, except its type (a device with no type is refused, rightly)
+        if (recipe.editor === "device") blank.device = JSON.stringify({ typeId: JSON.parse(values.device).typeId })
         const blankErrors = recipe.validate(ctx, blank)
         if (Object.keys(blankErrors).length) fail(`${where} (fields empty)`, `blocks Insert: ${JSON.stringify(blankErrors)}`)
         else checkFile(`${where} (fields empty)`, recipes.applyEdits(text, recipes.plan(ctx, recipe.render(ctx, blank)).edits), commands)
@@ -429,10 +573,26 @@ function runRecipes(commands, files) {
             fail(where, `validation: ${JSON.stringify(errors)}`)
             continue
         }
+        const warnings = recipe.warnings ? recipe.warnings(ctx, values) : {}
+        for (const key of t.expectWarnings ?? []) if (warnings[key] === undefined) fail(where, `no warning on "${key}" (warnings: ${JSON.stringify(warnings)})`)
         const { edits } = recipes.plan(ctx, recipe.render(ctx, values))
         const next = recipes.applyEdits(text, edits)
         if (next === text) fail(where, "changed nothing")
         checkFile(where, next, commands)
+        for (const wanted of t.contains ?? []) if (!next.includes(wanted)) fail(where, `missing: ${JSON.stringify(wanted)}`)
+        for (const unwanted of t.absent ?? []) if (next.includes(unwanted)) fail(where, `has: ${JSON.stringify(unwanted)}`)
+        // Code outside the edits stays as it was: every line of the File is still there, in order
+        if (t.keeps !== false) {
+            const after = next.split("\n")
+            let i = 0
+            for (const l of text.split("\n").filter((l) => l.trim())) {
+                while (i < after.length && after[i] !== l) i++
+                if (i++ >= after.length) {
+                    fail(where, `changed or moved: ${JSON.stringify(l)}`)
+                    break
+                }
+            }
+        }
         files[id] = next
     }
     // The skeleton recipe works on an empty File

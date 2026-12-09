@@ -19,6 +19,8 @@ What it does:
 - Builds a small robot project for each style: Intake and Elevator subsystems and a RobotContainer.
 - Applies every Code Wizard recipe to it, at the kind of line where the wizard offers that recipe, one after another, the way **Insert** does.
 - Adds what the Create pages write: Command classes of every v3 shape, a subsystem with a factory of every shape, a Trigger, and the v3 `stop()` default command.
+- Adds hardware devices: `AllDevices` has every device in `seed/catalog.json` with its example settings, and `Lift` has followers of each kind. The **Hardware device** recipe adds devices to Intake, Elevator and (v3) Shooter.
+- Tries the Hardware device recipe on the constructor styles of `existing-class-devices-plan.md` §2 (checks only, not written out: they use classes of their own). It checks where the code goes, and that every line already in the File is still there, in order.
 - Checks every File:
   - braces balance;
   - the class still reads;
