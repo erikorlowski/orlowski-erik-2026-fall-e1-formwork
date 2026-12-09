@@ -27,8 +27,8 @@ export default defineConfig({
     env: {
       CONVEX_CLOUD_URL: "https://test.convex.cloud",
       CONVEX_SITE_URL: "https://test.convex.site",
-      // The model is mocked in tests; this only lets the AI actions run
-      ANTHROPIC_API_KEY: "test-key",
+      // Encrypts the Teams' saved Anthropic API keys (the model is mocked in tests)
+      TEAM_API_KEY_SECRET: "test secret for team api keys",
     },
     server: {
       // Convex Auth's test helpers ship as TypeScript with import.meta.glob, and

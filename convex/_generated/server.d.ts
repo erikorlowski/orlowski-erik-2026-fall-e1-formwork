@@ -31,6 +31,9 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly ANTHROPIC_API_KEY: string | undefined;
+  readonly GMAIL_ADDRESS: string | undefined;
+  readonly GMAIL_APP_PASSWORD: string | undefined;
+  readonly TEAM_API_KEY_SECRET: string | undefined;
 };
 
 /**

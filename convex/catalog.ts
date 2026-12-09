@@ -3,7 +3,7 @@
 import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getActivatedUserId } from "./lib/team";
 
 const MAX_ITEMS = 500;
 
@@ -33,7 +33,7 @@ export const get = query({
     ),
   })),
   handler: async (ctx) => {
-    if ((await getAuthUserId(ctx)) === null) return null;
+    if ((await getActivatedUserId(ctx)) === null) return null;
     const devices = await ctx.db.query("hardwareDevices").withIndex("by_sortOrder").take(MAX_ITEMS);
     const hardwareDevices = await Promise.all(
       devices.map(async (device) => {

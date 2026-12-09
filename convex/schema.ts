@@ -5,7 +5,40 @@ export default defineSchema({
   // One Convex Auth user per Team. The team name is the user's username in the
   // Convex Auth username component, which stores it lowercased (and NFC
   // normalized) for the case-insensitive uniqueness check.
-  users: defineTable({}),
+  //
+  // Every account has an email address, and can use FormWork only once it is
+  // activated with the key sent to that address (see accounts.ts). The fields
+  // are optional only for accounts made before emails existed: the
+  // accounts:backfillExistingAccounts migration gives those the owner's email
+  // address and marks them activated.
+  users: defineTable({
+    // The address as typed at registration (trimmed).
+    email: v.optional(v.string()),
+    // The same address trimmed, NFC normalized and lowercased, for the
+    // duplicate check. Older accounts can share one address; new ones can't.
+    normalizedEmail: v.optional(v.string()),
+    activated: v.optional(v.boolean()),
+  }).index("by_normalizedEmail", ["normalizedEmail"]),
+
+  // The pending activation key of an account that isn't activated yet. One per
+  // account: sending a new key replaces it. Only the key's SHA-256 is stored.
+  activationKeys: defineTable({
+    userId: v.id("users"),
+    keyHash: v.string(),
+    expiresAt: v.number(),
+    // Wrong keys entered for this key. Past the limit, a new key must be sent.
+    failedAttempts: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  // The pending password reset code of an account (Forgot password). One per
+  // account: asking again replaces it. Only the code's SHA-256 is stored.
+  passwordResetCodes: defineTable({
+    userId: v.id("users"),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    // Wrong codes entered for this code. At the limit the code is deleted.
+    failedAttempts: v.number(),
+  }).index("by_userId", ["userId"]),
 
   // A Team's settings. Created on the Team's first write (see lib/team.ts),
   // because Convex Auth saves the username after its createUser callback runs.
@@ -16,6 +49,15 @@ export default defineSchema({
     // AI requests per calendar month (UTC). Change it in the Convex dashboard.
     monthlyAiLimit: v.number(),
   }).index("by_userId", ["userId"]),
+
+  // A Team's own Anthropic API key, used for its AI requests instead of
+  // FormWork's (see teamApiKey.ts). Encrypted: never stored or returned as is.
+  teamApiKeys: defineTable({
+    teamId: v.id("teams"),
+    ciphertext: v.string(),
+    iv: v.string(),
+    savedAt: v.number(),
+  }).index("by_teamId", ["teamId"]),
 
   // `_creationTime` is the Computer's created time.
   computers: defineTable({

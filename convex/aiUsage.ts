@@ -6,7 +6,7 @@ import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { DEFAULT_MONTHLY_AI_LIMIT, getTeamIfSignedIn, MONTH_PATTERN, monthOf, teamForUser } from "./lib/team";
+import { DEFAULT_MONTHLY_AI_LIMIT, getTeamIfSignedIn, isActivated, MONTH_PATTERN, monthOf, teamForUser } from "./lib/team";
 
 /**
  * Per Team, so one tab (or a script) can't fire AI requests in a loop: up to 3 in
@@ -50,7 +50,8 @@ export const current = query({
 /**
  * Check and count one AI request in a single step, before the model is called.
  * Refuses when the Team's limit for this month is reached, or when the Team is
- * sending requests too fast. Called by the AI actions with the signed-in user's id.
+ * sending requests too fast, or when the account isn't activated. Called by the AI
+ * actions with the signed-in user's id.
  */
 export const reserve = internalMutation({
   args: { userId: v.id("users") },
@@ -58,8 +59,10 @@ export const reserve = internalMutation({
     v.object({ ok: v.literal(true), ...budget }),
     v.object({ ok: v.literal(false), reason: v.literal("BUDGET_USED_UP"), ...budget }),
     v.object({ ok: v.literal(false), reason: v.literal("RATE_LIMITED"), retryAfterMs: v.number(), ...budget }),
+    v.object({ ok: v.literal(false), reason: v.literal("NOT_ACTIVATED") }),
   ),
   handler: async (ctx, { userId }) => {
+    if (!(await isActivated(ctx, userId))) return { ok: false as const, reason: "NOT_ACTIVATED" as const };
     const team = await teamForUser(ctx, userId);
     const month = monthOf(Date.now());
     const row = await usageRow(ctx, team._id, month);

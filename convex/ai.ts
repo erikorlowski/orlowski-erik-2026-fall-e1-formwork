@@ -1,15 +1,17 @@
 // Ask AI and the AI Line assistant (Workflows 11, 12 and 15).
 //
-// Each request: check sign-in and input sizes, count it against the Team's AI
+// Each request uses the Team's own Anthropic API key (teamApiKey.ts); a Team
+// without one has no AI. Each request: check sign-in and input sizes, count it against the Team's AI
 // budget (and rate limit) in one step, call the model, check its answer, and give
 // the request back if the call failed. Prompts, file contents and answers are only
 // passed through: never stored, never logged.
 import Anthropic from "@anthropic-ai/sdk";
-import { action, env, type ActionCtx } from "./_generated/server";
+import { action, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v, type Infer } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { openTeamKey } from "./teamApiKey";
 import { AI_EFFORT, AI_FALLBACK_BETA, AI_MODEL, MAX_OUTPUT_TOKENS } from "./lib/aiModel";
 import {
   askSchema,
@@ -70,24 +72,45 @@ function sizeProblem(open: ProjectFile, others: ProjectFile[], text: string, tex
   return null
 }
 
-/** Counts the request, or says why it can't be made. */
-async function reserve(ctx: ActionCtx): Promise<{ userId: Id<"users">; month: string; budget: { used: number; limit: number } } | Failure> {
+/** The Anthropic API key a request uses: the Team's own. Without one, the Team has no AI. */
+type ApiKey = { key: string; source: "team" };
+
+async function chooseApiKey(ctx: ActionCtx, userId: Id<"users">): Promise<ApiKey | Failure> {
+  const { activated, sealed } = await ctx.runQuery(internal.teamApiKey.sealedForUser, { userId });
+  if (!activated) return { status: "error", message: "Activate your account to use AI.", budget: null };
+  if (sealed !== null) {
+    const key = await openTeamKey(sealed);
+    if (key === null) {
+      console.error("A team's saved API key couldn't be decrypted: check TEAM_API_KEY_SECRET");
+      return { status: "error", message: "Your team’s API key can’t be used. Enter it again on Home.", budget: null };
+    }
+    return { key, source: "team" };
+  }
+  return { status: "error", message: "AI is off for your team. Add your team’s Anthropic API key on Home to use it.", budget: null };
+}
+
+/** Picks the API key and counts the request, or says why it can't be made. */
+async function reserve(
+  ctx: ActionCtx,
+): Promise<{ userId: Id<"users">; month: string; budget: { used: number; limit: number }; apiKey: ApiKey } | Failure> {
   // getAuthUserId's ctx type expects a query ctx's runQuery signature; an action's works the same at runtime
   const userId = await getAuthUserId(ctx as unknown as Parameters<typeof getAuthUserId>[0]);
   if (userId === null) return { status: "error", message: "Log in to use AI.", budget: null };
-  if (!env.ANTHROPIC_API_KEY) {
-    return { status: "error", message: "AI isn’t set up for FormWork yet. Ask your mentor to add the API key.", budget: null };
-  }
+  const apiKey = await chooseApiKey(ctx, userId);
+  if ("status" in apiKey) return apiKey;
   const r = await ctx.runMutation(internal.aiUsage.reserve, { userId });
+  if (!r.ok && r.reason === "NOT_ACTIVATED") {
+    return { status: "error", message: "Activate your account to use AI.", budget: null };
+  }
   const budget = { used: r.used, limit: r.limit };
   if (!r.ok && r.reason === "BUDGET_USED_UP") return { status: "budgetUsedUp", budget };
   if (!r.ok) return { status: "rateLimited", retryAfterMs: r.retryAfterMs, budget };
-  return { userId, month: r.month, budget };
+  return { userId, month: r.month, budget, apiKey };
 }
 
 /** Calls the model for JSON matching `schema`. Throws AIRequestError with a message for the team member. */
-async function callModel(system: string, content: string, schema: Record<string, unknown>): Promise<unknown> {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
+async function callModel(apiKey: ApiKey, system: string, content: string, schema: Record<string, unknown>): Promise<unknown> {
+  const client = new Anthropic({ apiKey: apiKey.key, maxRetries: 1 });
   let response;
   try {
     response = await client.beta.messages.create({
@@ -103,11 +126,11 @@ async function callModel(system: string, content: string, schema: Record<string,
     // Log only what kind of failure it was, never the request or its contents
     if (error instanceof Anthropic.RateLimitError) {
       console.warn("AI request rate limited by the API");
-      throw new AIRequestError("The AI is busy right now. Try again in a minute.");
+      throw new AIRequestError("Your team’s Anthropic account is busy or out of capacity. Try again in a minute.");
     }
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      console.error("AI request rejected: check ANTHROPIC_API_KEY");
-      throw new AIRequestError("AI isn’t set up correctly for FormWork. Ask your mentor to check the API key.");
+      console.warn("AI request rejected: a team's API key no longer works");
+      throw new AIRequestError("Anthropic rejected your team’s API key. Save a new one on Home.");
     }
     if (error instanceof Anthropic.APIError) {
       console.error(`AI request failed with status ${error.status}`);
@@ -161,7 +184,7 @@ export const lineAssist = action({
         filesBlock(args.openFile, args.otherFiles) +
         `\n\nThe chosen line is line ${args.line} of ${args.openFile.path}:\n${lines[args.line - 1]}\n\n` +
         `Instruction: ${args.instruction.trim() || "(none: suggest what this line most likely needs)"}`;
-      const raw = await callModel(lineSystemPrompt, content, lineSchema);
+      const raw = await callModel(reserved.apiKey, lineSystemPrompt, content, lineSchema);
       const suggestion = checkLineSuggestion(raw, args.openFile, args.otherFiles);
       if (!suggestion) throw new AIRequestError("The assistant’s answer couldn’t be used. Try again.");
       return { status: "ok" as const, suggestion, budget: reserved.budget };
@@ -198,7 +221,7 @@ export const askAI = action({
         filesBlock(args.openFile, args.otherFiles) +
         (args.openFile ? `\n\nThe file open in the editor is ${args.openFile.path}.` : "\n\nNo file is open in the editor.") +
         `\n\nQuestion: ${question}`;
-      const raw = await callModel(askSystemPrompt, content, askSchema);
+      const raw = await callModel(reserved.apiKey, askSystemPrompt, content, askSchema);
       const answer = checkAskAnswer(raw, args.openFile ? [args.openFile, ...args.otherFiles] : args.otherFiles);
       if (!answer) throw new AIRequestError("The assistant’s answer couldn’t be used. Try again.");
       return { status: "ok" as const, answer, budget: reserved.budget };

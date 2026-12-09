@@ -62,14 +62,14 @@ describe("registering a Team", () => {
   test("the Team shows its name and the default limit before and after its first write", async () => {
     const t = setup();
     const { as, userId } = await registerTeam(t, "Robo Rams");
-    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 200 });
+    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 200, email: "robo-rams@example.com", activated: true });
     expect(await t.run((ctx) => ctx.db.query("teams").collect())).toHaveLength(0);
 
     await as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "2026-robot" });
     const teams = await t.run((ctx) => ctx.db.query("teams").collect());
     expect(teams).toHaveLength(1);
     expect(teams[0]).toMatchObject({ userId, name: "Robo Rams", monthlyAiLimit: 200 });
-    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 200 });
+    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 200, email: "robo-rams@example.com", activated: true });
   });
 });
 
@@ -176,6 +176,7 @@ describe("AI budget", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
     const reserved = await t.mutation(internal.aiUsage.reserve, { userId });
+    if (!reserved.ok) throw new Error(`Not reserved: ${reserved.reason}`);
     expect(reserved.used).toBe(1);
     await t.mutation(internal.aiUsage.release, { userId, month: reserved.month });
     await t.mutation(internal.aiUsage.release, { userId, month: reserved.month });
@@ -280,7 +281,7 @@ describe("changing a Team's AI limit (internal)", () => {
     const t = setup();
     const { as } = await registerTeam(t, "Robo Rams");
     expect(await t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "robo rams", limit: 300 })).toEqual({ name: "Robo Rams", monthlyAiLimit: 300 });
-    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 300 });
+    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 300, email: "robo-rams@example.com", activated: true });
     expect(await t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "Nobody", limit: 5 })).toBeNull();
     await expect(t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "Robo Rams", limit: -1 })).rejects.toThrow(/INVALID_LIMIT/);
   });

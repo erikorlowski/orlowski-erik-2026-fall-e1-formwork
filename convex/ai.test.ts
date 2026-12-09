@@ -2,7 +2,7 @@
 // the budget, the rate limit, the input limits, the answer checks and the logs.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setup, registerTeam } from "./test.setup";
+import { setup, registerTeamWithApiKey } from "./test.setup";
 
 const create = vi.fn();
 
@@ -46,7 +46,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("AI Line assistant", () => {
   test("returns a checked suggestion and counts one request", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     modelReturns(goodSuggestion);
     const r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [constants] });
     expect(r.status).toBe("ok");
@@ -66,7 +66,7 @@ describe("AI Line assistant", () => {
 
   test("a line outside the file is refused without counting", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     const r = await as.action(api.ai.lineAssist, { openFile: intake, line: 99, instruction: "", otherFiles: [] });
     expect(r.status).toBe("error");
     expect(create).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("AI Line assistant", () => {
 describe("Ask AI", () => {
   test("keeps only locations in files that were sent, and fixes line numbers", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     modelReturns({
       answer: "Add a semicolon.",
       code: null,
@@ -102,7 +102,7 @@ describe("Ask AI", () => {
 
   test("an empty question is refused without counting", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     const r = await as.action(api.ai.askAI, { question: "   ", openFile: null, otherFiles: [] });
     expect(r.status).toBe("error");
     expect(create).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe("Ask AI", () => {
 
   test("too much context is refused without counting", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     const big = Array.from({ length: 9 }, (_, i) => ({ path: `F${i}.java`, text: "x" }));
     const r = await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: big });
     expect(r.status).toBe("tooLarge");
@@ -122,7 +122,7 @@ describe("Ask AI", () => {
 describe("budget, failures and limits", () => {
   test("a failed model call gives the request back", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     const { APIError } = (await vi.importActual<any>("@anthropic-ai/sdk")).default;
     create.mockRejectedValueOnce(new APIError(500, { type: "error" }, "server error", new Headers()));
     const r = await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: [] });
@@ -132,7 +132,7 @@ describe("budget, failures and limits", () => {
 
   test("a refusal, an unreadable answer or a cut-off answer give the request back", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     modelReturns(goodSuggestion, "refusal");
     create.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: "not json" }] });
     modelReturns(goodSuggestion, "max_tokens");
@@ -145,7 +145,7 @@ describe("budget, failures and limits", () => {
 
   test("an answer that fails the checks gives the request back", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     modelReturns({ ...goodSuggestion, code: "   " });
     const r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [] });
     expect(r.status).toBe("error");
@@ -154,7 +154,7 @@ describe("budget, failures and limits", () => {
 
   test("failed requests still count toward the rate limit, so a failing loop is stopped too", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     for (let i = 0; i < 3; i++) create.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: "not json" }] });
     const statuses = []
     for (let i = 0; i < 4; i++) statuses.push((await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: [] })).status);
@@ -164,7 +164,7 @@ describe("budget, failures and limits", () => {
 
   test("at the Team's limit the request is refused on the server and the model isn't called", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     await as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "robot" }); // creates the team row
     await t.run(async (ctx) => {
       const team = (await ctx.db.query("teams").first())!;
@@ -179,7 +179,7 @@ describe("budget, failures and limits", () => {
 
   test("a Team can't send requests in a loop", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     for (let i = 0; i < 4; i++) modelReturns(goodSuggestion);
     const results = [];
     for (let i = 0; i < 4; i++) {
@@ -198,7 +198,7 @@ describe("budget, failures and limits", () => {
 
   test("file contents and answers never reach the logs", async () => {
     const t = setup();
-    const { as } = await registerTeam(t, "Robo Rams");
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
     const logged: string[] = [];
     for (const level of ["log", "info", "warn", "error", "debug"] as const) {
       vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(" ")));
