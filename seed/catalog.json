@@ -4,78 +4,78 @@
       "slug": "talonfx",
       "title": "TalonFX",
       "shortTitle": "TalonFX",
-      "tooltip": "Brushless motor controller built into Kraken X60 and Falcon 500 motors. Settings are applied as one TalonFXConfiguration.",
-      "constructorStyle": "new TalonFX(int deviceId, String canbus)"
+      "tooltip": "Brushless motor controller built into Kraken X60, Kraken X44 and Falcon 500 motors. Settings are applied as one TalonFXConfiguration. Since 2027 the CAN bus is a CANBus object, not a name: new CANBus(CANPort.CAN_S0) for a SystemCore CAN port, or new CANBus(\"name\") for a CANivore.",
+      "constructorStyle": "new TalonFX(int deviceId, CANBus canbus)"
     },
     {
       "slug": "sparkmax",
       "title": "SparkMax",
       "shortTitle": "SparkMax",
-      "tooltip": "REV motor controller for NEO and NEO 550 brushless motors, or brushed motors. Settings go in a SparkMaxConfig applied with configure().",
-      "constructorStyle": "new SparkMax(int deviceId, MotorType type)"
+      "tooltip": "REV motor controller for NEO and NEO 550 brushless motors, or brushed motors. Since 2027 it also takes the SystemCore CAN port it’s wired to. Settings go in a SparkMaxConfig applied with configure().",
+      "constructorStyle": "new SparkMax(CANPort canPort, int deviceId, MotorType type)"
     },
     {
       "slug": "cancoder",
       "title": "CANcoder",
       "shortTitle": "CANcoder",
-      "tooltip": "CTRE absolute magnetic encoder on the CAN bus, usually mounted on a swerve module's steering axis.",
-      "constructorStyle": "new CANcoder(int deviceId, String canbus)"
+      "tooltip": "CTRE absolute magnetic encoder on the CAN bus, usually mounted on a swerve module’s steering axis. Since 2027 the CAN bus is a CANBus object, as for TalonFX.",
+      "constructorStyle": "new CANcoder(int deviceId, CANBus canbus)"
     },
     {
       "slug": "pigeon2",
       "title": "Pigeon2",
       "shortTitle": "Pigeon2",
-      "tooltip": "CTRE IMU (gyro). Reports yaw, pitch and roll; the drivetrain uses yaw for field-relative driving.",
-      "constructorStyle": "new Pigeon2(int deviceId, String canbus)"
+      "tooltip": "CTRE IMU (gyro). Reports yaw, pitch and roll; the drivetrain uses yaw for field-relative driving. Since 2027 the CAN bus is a CANBus object, as for TalonFX. SystemCore also has a built-in IMU.",
+      "constructorStyle": "new Pigeon2(int deviceId, CANBus canbus)"
     },
     {
       "slug": "digitalinput",
       "title": "DigitalInput",
       "shortTitle": "DigitalInput",
-      "tooltip": "A switch or sensor on a roboRIO DIO port, such as a limit switch or beam break. Many switches read true when not pressed.",
+      "tooltip": "A switch or sensor on a SystemCore Smart I/O port, such as a limit switch or beam break. Many switches read true when not pressed.",
       "constructorStyle": "new DigitalInput(int channel)"
     },
     {
       "slug": "dutycycleencoder",
       "title": "DutyCycleEncoder (REV Through Bore / CTRE Mag Encoder, absolute mode)",
       "shortTitle": "DutyCycleEncoder",
-      "tooltip": "Absolute encoder read through a roboRIO DIO port as a duty-cycle signal.",
+      "tooltip": "Absolute encoder read through a SystemCore Smart I/O port as a duty-cycle signal.",
       "constructorStyle": "new DutyCycleEncoder(int channel, double fullRange, double expectedZero)"
     },
     {
       "slug": "doublesolenoid",
       "title": "DoubleSolenoid",
       "shortTitle": "DoubleSolenoid",
-      "tooltip": "Two-way pneumatic valve with forward and reverse solenoids, on a CTRE PCM or REV Pneumatic Hub.",
-      "constructorStyle": "new DoubleSolenoid(int module, PneumaticsModuleType moduleType, int forwardChannel, int reverseChannel)"
+      "tooltip": "Two-way pneumatic valve with forward and reverse solenoids, on a REV Pneumatic Hub or CTRE PCM. Since 2027 it also takes the SystemCore CAN port the hub is wired to.",
+      "constructorStyle": "new DoubleSolenoid(CANPort busId, PneumaticsModuleType moduleType, int forwardChannel, int reverseChannel)"
     },
     {
       "slug": "compressor",
       "title": "Compressor",
       "shortTitle": "Compressor",
-      "tooltip": "",
-      "constructorStyle": "new Compressor(int module, PneumaticsModuleType moduleType)"
+      "tooltip": "The air compressor, run by a REV Pneumatic Hub or CTRE PCM on one of SystemCore’s CAN ports. It runs by itself while the robot is enabled, until the pressure switch or sensor says the tanks are full.",
+      "constructorStyle": "new Compressor(CANPort busId, PneumaticsModuleType moduleType)"
     },
     {
       "slug": "addressableled",
       "title": "AddressableLED",
       "shortTitle": "AddressableLED",
-      "tooltip": "Strip of individually addressable RGB LEDs on a roboRIO PWM port. Only one AddressableLED is allowed per roboRIO.",
-      "constructorStyle": "new AddressableLED(int port)"
+      "tooltip": "Strip of individually addressable RGB LEDs on a SystemCore Smart I/O port. Since 2027 a robot can have several strips: they share one buffer of up to 1024 LEDs, so give each strip its own range with setStart() and setLength().",
+      "constructorStyle": "new AddressableLED(int channel)"
     },
     {
       "slug": "pwmsparkmax",
       "title": "PWMSparkMax",
       "shortTitle": "PWMSparkMax",
-      "tooltip": "SPARK MAX driven by a PWM signal instead of CAN. Simpler wiring, but no onboard configuration or sensor feedback.",
+      "tooltip": "SPARK MAX driven by a PWM signal from a SystemCore Smart I/O port instead of CAN. Simpler wiring, but no onboard configuration or sensor feedback.",
       "constructorStyle": "new PWMSparkMax(int channel)"
     },
     {
       "slug": "powerdistribution",
       "title": "PowerDistribution",
       "shortTitle": "PowerDistribution",
-      "tooltip": "CTRE PDP or REV PDH. Reads battery voltage, total current and per-channel current for logging.",
-      "constructorStyle": "new PowerDistribution(int module, ModuleType moduleType)"
+      "tooltip": "REV PDH or CTRE PDP on one of SystemCore’s CAN ports. Reads battery voltage, total current and per-channel current for logging.",
+      "constructorStyle": "new PowerDistribution(CANPort busId, int module, ModuleType moduleType)"
     }
   ],
   "deviceParameters": [
@@ -84,14 +84,14 @@
       "hardwareDeviceSlug": "talonfx",
       "title": "Device ID",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new TalonFX(12, \"canivore\")"
+      "configurationStyle": "new TalonFX(12, new CANBus(CANPort.CAN_S0))"
     },
     {
       "slug": "talonfx-can-bus",
       "hardwareDeviceSlug": "talonfx",
       "title": "CAN Bus",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new TalonFX(12, \"canivore\")  // use \"rio\" for the roboRIO's built-in bus"
+      "configurationStyle": "new TalonFX(12, new CANBus(CANPort.CAN_S0))  // or new CANBus(\"canivore\") for a CANivore"
     },
     {
       "slug": "talonfx-neutral-mode",
@@ -122,18 +122,25 @@
       "configurationStyle": "config.Slot0.kP = 0.12;"
     },
     {
+      "slug": "sparkmax-can-port",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "CAN Port",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new SparkMax(CANPort.CAN_S0, 21, MotorType.kBrushless)  // the SystemCore CAN port: CAN_S0 to CAN_S4"
+    },
+    {
       "slug": "sparkmax-can-id",
       "hardwareDeviceSlug": "sparkmax",
       "title": "CAN ID",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new SparkMax(21, MotorType.kBrushless)"
+      "configurationStyle": "new SparkMax(CANPort.CAN_S0, 21, MotorType.kBrushless)"
     },
     {
       "slug": "sparkmax-motor-type",
       "hardwareDeviceSlug": "sparkmax",
       "title": "Motor Type",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new SparkMax(21, MotorType.kBrushless)"
+      "configurationStyle": "new SparkMax(CANPort.CAN_S0, 21, MotorType.kBrushless)"
     },
     {
       "slug": "sparkmax-idle-mode",
@@ -161,7 +168,14 @@
       "hardwareDeviceSlug": "cancoder",
       "title": "Device ID",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new CANcoder(31, \"canivore\")"
+      "configurationStyle": "new CANcoder(31, new CANBus(CANPort.CAN_S0))"
+    },
+    {
+      "slug": "cancoder-can-bus",
+      "hardwareDeviceSlug": "cancoder",
+      "title": "CAN Bus",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new CANcoder(31, new CANBus(CANPort.CAN_S0))  // or new CANBus(\"canivore\") for a CANivore"
     },
     {
       "slug": "cancoder-magnet-offset",
@@ -182,7 +196,14 @@
       "hardwareDeviceSlug": "pigeon2",
       "title": "Device ID",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new Pigeon2(40, \"canivore\")"
+      "configurationStyle": "new Pigeon2(40, new CANBus(CANPort.CAN_S0))"
+    },
+    {
+      "slug": "pigeon2-can-bus",
+      "hardwareDeviceSlug": "pigeon2",
+      "title": "CAN Bus",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new Pigeon2(40, new CANBus(CANPort.CAN_S0))  // or new CANBus(\"canivore\") for a CANivore"
     },
     {
       "slug": "pigeon2-mount-pose-yaw",
@@ -194,14 +215,14 @@
     {
       "slug": "digitalinput-channel",
       "hardwareDeviceSlug": "digitalinput",
-      "title": "Channel",
+      "title": "Smart I/O Channel",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new DigitalInput(0)"
+      "configurationStyle": "new DigitalInput(0)  // a SystemCore Smart I/O channel"
     },
     {
       "slug": "dutycycleencoder-channel",
       "hardwareDeviceSlug": "dutycycleencoder",
-      "title": "Channel",
+      "title": "Smart I/O Channel",
       "configuredInInitialConstructor": true,
       "configurationStyle": "new DutyCycleEncoder(1, 360.0, 117.4)"
     },
@@ -220,32 +241,46 @@
       "configurationStyle": "new DutyCycleEncoder(1, 360.0, 117.4)"
     },
     {
+      "slug": "doublesolenoid-can-port",
+      "hardwareDeviceSlug": "doublesolenoid",
+      "title": "CAN Port",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DoubleSolenoid(CANPort.CAN_S0, PneumaticsModuleType.REV_PH, 0, 1)  // the SystemCore CAN port the hub is on"
+    },
+    {
       "slug": "doublesolenoid-module-type",
       "hardwareDeviceSlug": "doublesolenoid",
       "title": "Module Type",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+      "configurationStyle": "new DoubleSolenoid(CANPort.CAN_S0, PneumaticsModuleType.REV_PH, 0, 1)  // or PneumaticsModuleType.CTRE_PCM"
     },
     {
       "slug": "doublesolenoid-forward-channel",
       "hardwareDeviceSlug": "doublesolenoid",
       "title": "Forward Channel",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+      "configurationStyle": "new DoubleSolenoid(CANPort.CAN_S0, PneumaticsModuleType.REV_PH, 0, 1)"
     },
     {
       "slug": "doublesolenoid-reverse-channel",
       "hardwareDeviceSlug": "doublesolenoid",
       "title": "Reverse Channel",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+      "configurationStyle": "new DoubleSolenoid(CANPort.CAN_S0, PneumaticsModuleType.REV_PH, 0, 1)"
+    },
+    {
+      "slug": "compressor-can-port",
+      "hardwareDeviceSlug": "compressor",
+      "title": "CAN Port",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new Compressor(CANPort.CAN_S0, PneumaticsModuleType.REV_PH)  // the SystemCore CAN port the hub is on"
     },
     {
       "slug": "compressor-module-type",
       "hardwareDeviceSlug": "compressor",
       "title": "Module Type",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new Compressor(PneumaticsModuleType.REVPH)"
+      "configurationStyle": "new Compressor(CANPort.CAN_S0, PneumaticsModuleType.REV_PH)  // or PneumaticsModuleType.CTRE_PCM"
     },
     {
       "slug": "compressor-pressure-range",
@@ -257,23 +292,30 @@
     {
       "slug": "addressableled-port",
       "hardwareDeviceSlug": "addressableled",
-      "title": "PWM Port",
+      "title": "Smart I/O Channel",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new AddressableLED(9)"
+      "configurationStyle": "new AddressableLED(0)  // a SystemCore Smart I/O channel"
+    },
+    {
+      "slug": "addressableled-start",
+      "hardwareDeviceSlug": "addressableled",
+      "title": "Start",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "led.setStart(0);  // where this strip begins in the shared LED buffer (1024 LEDs in all)"
     },
     {
       "slug": "addressableled-length",
       "hardwareDeviceSlug": "addressableled",
       "title": "Length",
       "configuredInInitialConstructor": false,
-      "configurationStyle": "led.setLength(60);  // call once, before setData() and start()"
+      "configurationStyle": "led.setLength(60);  // the number of LEDs on this strip"
     },
     {
       "slug": "pwmsparkmax-channel",
       "hardwareDeviceSlug": "pwmsparkmax",
-      "title": "Channel",
+      "title": "Smart I/O Channel",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new PWMSparkMax(0)"
+      "configurationStyle": "new PWMSparkMax(0)  // a SystemCore Smart I/O channel"
     },
     {
       "slug": "pwmsparkmax-inverted",
@@ -283,38 +325,45 @@
       "configurationStyle": "motor.setInverted(true);"
     },
     {
+      "slug": "powerdistribution-can-port",
+      "hardwareDeviceSlug": "powerdistribution",
+      "title": "CAN Port",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new PowerDistribution(CANPort.CAN_S0, 1, ModuleType.REV)  // the SystemCore CAN port the PDH/PDP is on"
+    },
+    {
       "slug": "powerdistribution-module",
       "hardwareDeviceSlug": "powerdistribution",
       "title": "CAN ID",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new PowerDistribution(1, ModuleType.kRev)"
+      "configurationStyle": "new PowerDistribution(CANPort.CAN_S0, 1, ModuleType.REV)  // 1 for a REV PDH, 0 for a CTRE PDP"
     },
     {
       "slug": "powerdistribution-module-type",
       "hardwareDeviceSlug": "powerdistribution",
       "title": "Module Type",
       "configuredInInitialConstructor": true,
-      "configurationStyle": "new PowerDistribution(1, ModuleType.kRev)"
+      "configurationStyle": "new PowerDistribution(CANPort.CAN_S0, 1, ModuleType.REV)  // or ModuleType.CTRE"
     }
   ],
   "commonClasses": [
     {
       "slug": "rotation2d",
       "title": "Rotation2d",
-      "tooltip": "An angle in 2D, stored as a rotation. edu.wpi.first.math.geometry.Rotation2d Returned by Pigeon2.getRotation2d() and used for robot heading.",
-      "qualifiedName": "edu.wpi.first.math.geometry.Rotation2d"
+      "tooltip": "An angle in 2D, stored as a rotation. org.wpilib.math.geometry.Rotation2d Returned by Pigeon2.getRotation2d() and used for robot heading.",
+      "qualifiedName": "org.wpilib.math.geometry.Rotation2d"
     },
     {
       "slug": "pose2d",
       "title": "Pose2d",
-      "tooltip": "A position on the field (x, y in meters) plus a heading. edu.wpi.first.math.geometry.Pose2d",
-      "qualifiedName": "edu.wpi.first.math.geometry.Pose2d"
+      "tooltip": "A position on the field (x, y in meters) plus a heading. org.wpilib.math.geometry.Pose2d",
+      "qualifiedName": "org.wpilib.math.geometry.Pose2d"
     },
     {
       "slug": "translation2d",
       "title": "Translation2d",
-      "tooltip": "An x, y offset in meters, e.g. where a swerve module sits relative to the robot center. edu.wpi.first.math.geometry.Translation2d",
-      "qualifiedName": "edu.wpi.first.math.geometry.Translation2d"
+      "tooltip": "An x, y offset in meters, e.g. where a swerve module sits relative to the robot center. org.wpilib.math.geometry.Translation2d",
+      "qualifiedName": "org.wpilib.math.geometry.Translation2d"
     },
     {
       "slug": "chassisspeeds",
@@ -331,14 +380,14 @@
     {
       "slug": "command",
       "title": "Command",
-      "tooltip": "An action the robot performs, scheduled by the command scheduler. edu.wpi.first.wpilibj2.command.Command",
-      "qualifiedName": "edu.wpi.first.wpilibj2.command.Command"
+      "tooltip": "An action the robot performs, scheduled by the command scheduler. org.wpilib.command2.Command",
+      "qualifiedName": "org.wpilib.command2.Command"
     },
     {
       "slug": "trigger",
       "title": "Trigger",
-      "tooltip": "A condition, such as a button press, that starts or stops a Command. edu.wpi.first.wpilibj2.command.button.Trigger",
-      "qualifiedName": "edu.wpi.first.wpilibj2.command.button.Trigger"
+      "tooltip": "A condition, such as a button press, that starts or stops a Command. org.wpilib.command2.button.Trigger",
+      "qualifiedName": "org.wpilib.command2.button.Trigger"
     },
     {
       "slug": "statussignal",
@@ -349,8 +398,8 @@
     {
       "slug": "angle",
       "title": "Angle",
-      "tooltip": "A typed angle measurement from the WPILib units library. Phoenix 6 position getters return StatusSignal<Angle>. edu.wpi.first.units.measure.Angle",
-      "qualifiedName": "edu.wpi.first.units.measure.Angle"
+      "tooltip": "A typed angle measurement from the WPILib units library. Phoenix 6 position getters return StatusSignal<Angle>. org.wpilib.units.measure.Angle",
+      "qualifiedName": "org.wpilib.units.measure.Angle"
     },
     {
       "slug": "optional",
@@ -391,8 +440,8 @@
     {
       "slug": "pneumaticsmoduletype",
       "title": "PneumaticsModuleType",
-      "tooltip": "CTREPCM or REVPH: which pneumatics module the solenoid or compressor is wired to. edu.wpi.first.wpilibj.PneumaticsModuleType",
-      "qualifiedName": "edu.wpi.first.wpilibj.PneumaticsModuleType"
+      "tooltip": "CTRE_PCM or REV_PH: which pneumatics module the solenoid or compressor is wired to. org.wpilib.hardware.pneumatic.PneumaticsModuleType",
+      "qualifiedName": "org.wpilib.hardware.pneumatic.PneumaticsModuleType"
     }
   ]
 }
