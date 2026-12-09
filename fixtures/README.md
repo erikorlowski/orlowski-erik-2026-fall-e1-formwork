@@ -19,6 +19,7 @@ What it does:
 - Builds a small robot project for each style: Intake and Elevator subsystems and a RobotContainer.
 - Applies every Code Wizard recipe to it, at the kind of line where the wizard offers that recipe, one after another, the way **Insert** does.
 - Adds what the Create pages write: Command classes of every v3 shape, a subsystem with a factory of every shape, a Trigger, and the v3 `stop()` default command.
+- Adds `DeviceMethods`: every Device method (`deviceMethods.tsx`) of every catalog device, with example arguments. If a device in the catalog has no Device methods, the check fails.
 - Adds hardware devices: `AllDevices` has every device in `seed/catalog.json` with its example settings, and `Lift` has followers of each kind. The **Hardware device** recipe adds devices to Intake, Elevator and (v3) Shooter.
 - Tries the Hardware device recipe on the constructor styles of `existing-class-devices-plan.md` §2 (checks only, not written out: they use classes of their own). It checks where the code goes, and that every line already in the File is still there, in order.
 - Checks every File:
@@ -56,4 +57,5 @@ And the motor followers (motor-followers-plan.md §2), against the 2027 vendor l
 - Whether a TalonFX follower must be on the same CAN bus as its leader (FormWork warns; make it an error if so).
 - Whether a TalonFX or SPARK follower stops following when it's sent another request, such as stopMotor().
 - The package of PWMSparkMax / PWMMotorController in WPILib 2027 (addFollower).
+- Device methods (device-methods-plan.md §9): the REVLib version of `setThrottle`, `setSetpoint` and `Signal.get()`; the WPILib `Color` constant names and `org.wpilib.util.Color`; Pigeon2's `getRotation2d()` returning `org.wpilib.math.geometry.Rotation2d`; `PWMSparkMax`'s class and `setThrottle` / `getThrottle`.
 - `Follower(int, MotorAlignmentValue)` (Phoenix 6) and `SparkBaseConfig.follow(SparkBase, boolean)` (REVLib) are unchanged.

@@ -450,6 +450,7 @@ One method being defined.
 
 #### Type Picker — code component (Method Editor, Typed Parameter Row, Hardware Device Editor) — [x] Created (`TypePicker.tsx`)
 A searchable dropdown that also accepts a typed-in value.
+- **Combobox:** the dropdown itself, exported from `TypePicker.tsx`. The Code Wizard uses it for every value that can be chosen from a list or typed (`combo` fields): a Wait or Coroutine method's **Until** condition, a Coroutine method's **Command**, **Is at target**'s **Position from**, and a Device method's arguments when the method has parameters of that type. Type to filter; Enter uses the highlighted option, or the typed text when nothing in the list matches.
 - **Variants:**
   - **Java Type:** Java's built-in types (`int`, `double`, `boolean`, `String`, `void` for return types) plus the Common Class list
   - **Hardware Device:** the Hardware Device list; typed-in values aren't allowed
@@ -512,6 +513,7 @@ A checklist of the project's Subsystems. It replaces the earlier plan to use Lis
 | `javaOutline.tsx` | A forgiving outline of a Java File (class, fields, methods, what kind of File, what's around a line) for the Code Wizard. Pure code. |
 | `codeRecipes.tsx` | The Code Wizard's recipes. Pure code, checked by `scripts/check-recipes.mjs`. The **New method** recipe (in any class body) shows the Create pages' method form (`MethodFields` in `CreateFormParts.tsx`) instead of recipe fields, and keeps the method as JSON in its values. |
 | `deviceCode.tsx` | One hardware device's Java, from its catalog entry: the field, and its setup for the constructor (configuration object, setters, following another motor), plus the device draft types. Pure code, shared by `javaGenerator.tsx` (Create Subsystem) and `codeRecipes.tsx` (the **Hardware device** recipe), and checked by `scripts/check-recipes.mjs` with every device in `seed/catalog.json`. |
+| `deviceMethods.tsx` | What the **Device method** recipe can call on each device class (device-methods-plan.md): Drive / Read / Reset / Other entries with their hints, arguments, the Java for the call and any field it needs (TalonFX control requests, an LED buffer). Also each motor's stop statement for v3 `stop()`. Pure code; `scripts/check-recipes.mjs` writes every entry into a fixture. |
 | `methodDraft.tsx` | One method as the Create pages and the Code Wizard edit it: the draft types, the Java it becomes (plain method, command factory, Trigger field) and its checks. Pure code, shared by `javaGenerator.tsx`, `createStore.tsx` and `codeRecipes.tsx`, and checked by `scripts/check-recipes.mjs`. |
 | `codeWizard.tsx` | The Code Wizard panel and its CodeMirror widget. |
 

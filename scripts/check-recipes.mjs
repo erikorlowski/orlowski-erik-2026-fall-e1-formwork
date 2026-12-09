@@ -28,7 +28,7 @@ if (!source) {
 }
 
 // Node runs TypeScript by stripping its types, but not .tsx: copy the pure modules as .ts
-const MODULES = ["javaImports", "commandTemplates", "javaOutline", "methodDraft", "deviceCode", "codeRecipes"]
+const MODULES = ["javaImports", "deviceMethods", "commandTemplates", "javaOutline", "methodDraft", "deviceCode", "codeRecipes"]
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "formwork-recipes-"))
 for (const name of MODULES) {
     const file = path.join(source, `${name}.tsx`)
@@ -42,6 +42,7 @@ const templates = await load("commandTemplates")
 const outline = await load("javaOutline")
 const recipes = await load("codeRecipes")
 const deviceCode = await load("deviceCode")
+const deviceMethods = await load("deviceMethods")
 
 let failures = 0
 const fail = (where, message) => {
@@ -219,7 +220,7 @@ function templateFiles(commands) {
         ...(commands === "v3" ? ["", "        setDefaultCommand(stop());"] : []),
         "    }",
         // Only the leaders: stopping a leader stops its followers
-        ...(commands === "v3" ? ["", ...templates.v3StopFactory("Lift", ["leftLift", "leftArm", "leftRoller", "invertedRoller"])] : []),
+        ...(commands === "v3" ? ["", ...templates.v3StopFactory("Lift", [{ field: "leftLift", deviceClass: "TalonFX" }, { field: "leftArm", deviceClass: "SparkMax" }, { field: "leftRoller", deviceClass: "PWMSparkMax" }, { field: "invertedRoller", deviceClass: "PWMSparkMax" }])] : []),
         "}",
     ]
     add("frc.robot.subsystems", "Lift", liftBody)
@@ -234,7 +235,34 @@ function templateFiles(commands) {
         "    }",
         "}",
     ])
+    // Every Device method (deviceMethods.tsx) of every catalog device, with its example arguments, for the compile step
+    const needed = new Map()
+    const calls = []
+    for (const d of DEVICES) {
+        const cls = deviceCode.deviceClassOf(d)
+        const methods = deviceMethods.methodsOfDevice(cls)
+        if (!methods.length) fail(`${commands} DeviceMethods`, `${cls} is in the catalog but has no Device methods`)
+        for (const m of methods) {
+            if (m.needs && !needed.has(m.needs.type)) needed.set(m.needs.type, `    private final ${m.needs.type} ${m.needs.name} = ${m.needs.init({ length: "60" })};`)
+            const code = m.call(`${d.id}Device`, m.args.map((a) => a.example), m.needs?.name ?? "")
+            calls.push(`        // ${cls}: ${m.label}`)
+            if (m.returns === "void") calls.push(...code.map((c) => `        ${c};`))
+            else calls.push(`        ${m.returns} ${d.id}${m.id[0].toUpperCase()}${m.id.slice(1)} = ${code[0]};`)
+        }
+    }
+    add("frc.robot.subsystems", "DeviceMethods", [
+        commands === "v3" ? "public class DeviceMethods implements Mechanism {" : "public class DeviceMethods extends SubsystemBase {",
+        ...all.map((b) => `    ${b.fieldLine}`),
+        ...needed.values(),
+        "",
+        "    public void everyMethod() {",
+        ...calls,
+        "    }",
+        "}",
+    ])
     const lift = files["src/main/java/frc/robot/subsystems/Lift.java"]
+    // A PWM motor's stopMotor() isn't public in WPILib 2027: stop() sets its output to 0
+    if (commands === "v3" && (!lift.includes("leftRoller.setThrottle(0);") || lift.includes("leftRoller.stopMotor()"))) fail("v3 Lift stop()", "a PWM motor isn't stopped with setThrottle(0)")
     for (const wanted of [
         "rightLift.setControl(new Follower(leftLift.getDeviceID(), MotorAlignmentValue.Opposed));",
         "backLift.setControl(new Follower(leftLift.getDeviceID(), MotorAlignmentValue.Aligned));",
@@ -440,6 +468,28 @@ function checksOnlyFiles(commands) {
             "    }",
             "}", "",
         ].join("\n"),
+        // For the Device method recipe: a read to return, a name that's taken, a lambda, a follower
+        [`${CHECKS_ONLY}devices/Pivot.java`]: [
+            "package frc.robot.subsystems;", "",
+            commands === "v3" ? "public class Pivot implements Mechanism {" : "public class Pivot extends SubsystemBase {",
+            "    private final SparkMax pivot = new SparkMax(CANPort.CAN_S1, 30, MotorType.kBrushless);",
+            "    private final SparkMax pivotFollower = new SparkMax(CANPort.CAN_S1, 31, MotorType.kBrushless); // Follows pivot",
+            "    private final CANcoder pivotEncoder = new CANcoder(32, new CANBus(CANPort.CAN_S0));",
+            "    private final Pigeon2 gyro = new Pigeon2(33, new CANBus(CANPort.CAN_S0));", "",
+            "    public Pivot() {",
+            "    }", "",
+            "    public double getAngle() {",
+            "    }", "",
+            "    public void zero() {",
+            "        double yaw = 0;",
+            "    }", "",
+            "    public Command hold() {",
+            commands === "v3" ? "        return run(coroutine -> {" : "        return run(() -> {",
+            commands === "v3" ? "            coroutine.yield();" : "            // each loop",
+            "        });",
+            "    }",
+            "}", "",
+        ].join("\n"),
         [`${CHECKS_ONLY}DriveTeleop.java`]: [
             "package frc.robot.opmodes;", "",
             "@Teleop",
@@ -458,8 +508,8 @@ function runRecipes(commands, files) {
         ...TRIES,
         // v3: a wait inside a coroutine; v2: a wait in a method
         commands === "v3"
-            ? { file: "subsystems/Intake.java", after: /^\s*return run\(coroutine -> \{$/, recipe: "wait", values: { kind: "until", custom: "this::hasGamePiece", seconds: "1.5" } }
-            : { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "wait", values: { kind: "until", custom: "intake::hasGamePiece", seconds: "1.5", name: "waitForPiece" } },
+            ? { file: "subsystems/Intake.java", after: /^\s*return run\(coroutine -> \{$/, recipe: "wait", values: { kind: "until", condition: "this::hasGamePiece", seconds: "1.5" } }
+            : { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "wait", values: { kind: "until", condition: "intake::hasGamePiece", seconds: "1.5", name: "waitForPiece" } },
         // Button bindings to Command classes: v2's constructor, v3's create() and a v3 class that implements Command
         ...(commands === "v3" ? ["ScoreUntil.create", "new ScoreImplements#0"] : ["new ScoreV2#0"]).map((commandClass, i) => ({
             file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "button-binding",
@@ -478,12 +528,35 @@ function runRecipes(commands, files) {
         // Coroutine methods: each one inside a v3 command's coroutine; never offered in v2, or in v3 outside a coroutine
         ...(commands === "v3"
             ? [
-                { method: "yield" }, { method: "wait", seconds: "0.5" }, { method: "waitUntil", custom: "this::hasGamePiece", seconds: "2" },
-                { method: "await", command1: "stopCommand()" }, { method: "awaitAll", command1: "stopCommand()", custom2: "runOnceOnly()" },
-                { method: "awaitAny", command1: "stopCommand()", command2: "runOnceOnly()" }, { method: "fork", custom1: "runOnceOnly()" },
+                { method: "yield" }, { method: "wait", seconds: "0.5" }, { method: "waitUntil", condition: "this::hasGamePiece", seconds: "2" },
+                { method: "await", command1: "stopCommand()" }, { method: "awaitAll", command1: "stopCommand()", command2: "runOnceOnly()" },
+                { method: "awaitAny", command1: "stopCommand()", command2: "runOnceOnly()" }, { method: "fork", command1: "runOnceOnly()" },
             ].map((values) => ({ file: "subsystems/Intake.java", after: /^\s*return run\(coroutine -> \{$/, recipe: "coroutine-methods", values }))
             : [{ file: "subsystems/Intake.java", after: /^\s*public Intake\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} }]),
         { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} },
+        // Device method (device-methods-plan.md). In the fixture project: a TalonFX voltage from the method's parameter
+        // (adds a VoltageOut request field), then again (reuses it); not offered in a constructor
+        { file: "subsystems/Intake.java", after: /^\s*public void setSpeed\(double speed\) \{$/, recipe: "device-method",
+            values: { device: "roller", method: "voltage", arg1: "speed" },
+            contains: ["        roller.setControl(voltageRequest.withOutput(speed));", "    private final VoltageOut voltageRequest = new VoltageOut(0);", "import com.ctre.phoenix6.controls.VoltageOut;"] },
+        { file: "subsystems/Intake.java", after: /^\s*public void setSpeed\(double speed\) \{$/, recipe: "device-method",
+            values: { device: "roller", method: "voltage", arg1: "-speed" }, once: ["new VoltageOut(0)"],
+            contains: ["        roller.setControl(voltageRequest.withOutput(-speed));"] },
+        { file: "subsystems/Elevator.java", after: /^\s*public Elevator\(\) \{$/, recipe: "device-method", expectNoFit: true, values: {} },
+        // A read returned from a double method; a read into a variable whose name is taken; closed loop in a lambda
+        // with no PID gains in the File (a warning); a follower, offered no Drive methods
+        { file: "devices/Pivot.java", after: /^\s*public double getAngle\(\) \{$/, recipe: "device-method",
+            values: { device: "pivotEncoder", method: "absolutePosition", use: "return" },
+            contains: ["        return pivotEncoder.getAbsolutePosition().getValueAsDouble(); // rotations"] },
+        { file: "devices/Pivot.java", after: /^\s*double yaw = 0;$/, recipe: "device-method",
+            values: { device: "gyro", method: "yaw" },
+            contains: ["        double yaw2 = gyro.getYaw().getValueAsDouble(); // degrees, counterclockwise positive"] },
+        { file: "devices/Pivot.java", after: commands === "v3" ? /^\s*return run\(coroutine -> \{$/ : /^\s*return run\(\(\) -> \{$/, recipe: "device-method", expectWarnings: [""],
+            values: { device: "pivot", method: "position", arg1: "0.25" },
+            contains: ["            pivot.getClosedLoopController().setSetpoint(0.25, ControlType.kPosition);", "import com.revrobotics.spark.SparkLowLevel.ControlType;"] },
+        { file: "devices/Pivot.java", after: /^\s*public void zero\(\) \{$/, recipe: "device-method", notOffered: { method: "throttle" },
+            values: { device: "pivotFollower", method: "readPosition", name: "followerPosition" },
+            contains: ["        double followerPosition = pivotFollower.getEncoder().getPosition().get(); // rotations"] },
         // Hardware device (existing-class-devices-plan.md). In the fixture project (compiled by hand): a TalonFX
         // follower from the class body, set up in the empty constructor; a SparkMax from inside the constructor
         { file: "subsystems/Elevator.java", after: /^\s*private final DigitalInput beamBreak/, recipe: "hardware-device",
@@ -549,7 +622,7 @@ function runRecipes(commands, files) {
         const values = { ...recipe.defaults(ctx), ...t.values }
         // Every drop-down value the try chose is one the field offers (and nothing in notOffered is)
         for (const field of recipe.fields(ctx, values)) {
-            if (field.kind !== "select") continue
+            if (field.kind !== "select" && field.kind !== "choice") continue
             const offered = new Set((field.options ?? []).map((o) => o.value))
             if (t.values[field.key] && !offered.has(t.values[field.key])) fail(where, `${field.key} doesn't offer ${t.values[field.key]} (offers ${[...offered].join(", ") || "nothing"})`)
             if (t.notOffered?.[field.key] && offered.has(t.notOffered[field.key])) fail(where, `${field.key} offers ${t.notOffered[field.key]}, which it can't use`)
@@ -581,6 +654,7 @@ function runRecipes(commands, files) {
         checkFile(where, next, commands)
         for (const wanted of t.contains ?? []) if (!next.includes(wanted)) fail(where, `missing: ${JSON.stringify(wanted)}`)
         for (const unwanted of t.absent ?? []) if (next.includes(unwanted)) fail(where, `has: ${JSON.stringify(unwanted)}`)
+        for (const single of t.once ?? []) if (next.split(single).length !== 2) fail(where, `${JSON.stringify(single)} appears ${next.split(single).length - 1} times, not once`)
         // Code outside the edits stays as it was: every line of the File is still there, in order
         if (t.keeps !== false) {
             const after = next.split("\n")
