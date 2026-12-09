@@ -314,6 +314,15 @@ function runRecipes(commands, files) {
             values: { controller: "robot.driver", button: "b", binding: "whileTrue", subsystem: "robot.intake", command: "stopCommand" } },
         { file: "DriveTeleop.java", after: /^\s*public DriveTeleop\(Robot robot\) \{$/, recipe: "button-binding",
             values: { controller: "robot.driver", button: "y", binding: "onTrue", subsystem: "robot.arm", command: "raiseCommand" } },
+        // Coroutine methods: each one inside a v3 command's coroutine; never offered in v2, or in v3 outside a coroutine
+        ...(commands === "v3"
+            ? [
+                { method: "yield" }, { method: "wait", seconds: "0.5" }, { method: "waitUntil", custom: "this::hasGamePiece", seconds: "2" },
+                { method: "await", command1: "stopCommand()" }, { method: "awaitAll", command1: "stopCommand()", custom2: "runOnceOnly()" },
+                { method: "awaitAny", command1: "stopCommand()", command2: "runOnceOnly()" }, { method: "fork", custom1: "runOnceOnly()" },
+            ].map((values) => ({ file: "subsystems/Intake.java", after: /^\s*return run\(coroutine -> \{$/, recipe: "coroutine-methods", values }))
+            : [{ file: "subsystems/Intake.java", after: /^\s*public Intake\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} }]),
+        { file: "RobotContainer.java", after: /^\s*private void configureBindings\(\) \{$/, recipe: "coroutine-methods", expectNoFit: true, values: {} },
     ]
     for (const t of tries) {
         const id = Object.keys(files).find((f) => f.endsWith(t.file))
@@ -326,6 +335,11 @@ function runRecipes(commands, files) {
         }
         const ctx = recipes.contextFor(text, line, path.basename(id), style, projectContext(files))
         const recipe = recipes.RECIPES.find((r) => r.id === t.recipe)
+        if (t.expectNoFit) {
+            // A place the recipe must not be offered
+            if (recipes.recipesFor(ctx).includes(recipe)) fail(where, `is offered at line ${line} (scope ${ctx.scope.kind}), where it doesn't belong`)
+            continue
+        }
         if (!recipes.recipesFor(ctx).includes(recipe)) {
             fail(where, `doesn't fit at line ${line} (scope ${ctx.scope.kind}, role ${ctx.outline.role})`)
             continue
