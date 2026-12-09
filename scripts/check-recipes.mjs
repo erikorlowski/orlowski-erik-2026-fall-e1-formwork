@@ -174,6 +174,66 @@ function templateFiles(commands) {
         "}",
     ]
     add("frc.robot.subsystems", "Shooter", body)
+    // Motor followers (motor-followers-plan.md), as Create Subsystem writes them: two TalonFX followers on one
+    // leader (one opposed), a SparkMax follower in its config, and PWM followers of a plain and an inverted leader
+    const follow = (spec) => templates.followerLines(spec)
+    const rightLift = follow({ deviceClass: "TalonFX", follower: "rightLift", leader: "leftLift", opposed: true })
+    const backLift = follow({ deviceClass: "TalonFX", follower: "backLift", leader: "leftLift", opposed: false })
+    const rightArm = follow({ deviceClass: "SparkMax", follower: "rightArm", leader: "leftArm", opposed: true, configVar: "rightArmConfig" })
+    const rightRoller = follow({ deviceClass: "PWMSparkMax", follower: "rightRoller", leader: "leftRoller", opposed: true, leaderInverted: false })
+    const backRoller = follow({ deviceClass: "PWMSparkMax", follower: "backRoller", leader: "invertedRoller", opposed: false, leaderInverted: true })
+    const liftBody = [
+        commands === "v3" ? "public class Lift implements Mechanism {" : "public class Lift extends SubsystemBase {",
+        "    private final TalonFX leftLift = new TalonFX(12, new CANBus(CANPort.CAN_S0));",
+        "    private final TalonFX rightLift = new TalonFX(13, new CANBus(CANPort.CAN_S0)); // Follows leftLift",
+        "    private final TalonFX backLift = new TalonFX(14, new CANBus(CANPort.CAN_S0)); // Follows leftLift",
+        "    private final SparkMax leftArm = new SparkMax(CANPort.CAN_S1, 21, MotorType.kBrushless);",
+        "    private final SparkMax rightArm = new SparkMax(CANPort.CAN_S1, 22, MotorType.kBrushless); // Follows leftArm",
+        "    private final PWMSparkMax leftRoller = new PWMSparkMax(0);",
+        "    private final PWMSparkMax rightRoller = new PWMSparkMax(1); // Follows leftRoller",
+        "    private final PWMSparkMax invertedRoller = new PWMSparkMax(2);",
+        "    private final PWMSparkMax backRoller = new PWMSparkMax(3); // Follows invertedRoller",
+        "",
+        "    public Lift() {",
+        "        // invertedRoller",
+        "        invertedRoller.setInverted(true);",
+        "",
+        "        // rightLift",
+        ...rightLift.lines.map((l) => `        ${l}`),
+        "",
+        "        // backLift",
+        ...backLift.lines.map((l) => `        ${l}`),
+        "",
+        "        // rightArm",
+        "        SparkMaxConfig rightArmConfig = new SparkMaxConfig();",
+        "        rightArmConfig.smartCurrentLimit(40);",
+        ...rightArm.config.map((l) => `        ${l}`),
+        "        rightArm.configure(rightArmConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);",
+        "",
+        "        // rightRoller",
+        ...rightRoller.lines.map((l) => `        ${l}`),
+        "",
+        "        // backRoller",
+        ...backRoller.lines.map((l) => `        ${l}`),
+        ...(commands === "v3" ? ["", "        setDefaultCommand(stop());"] : []),
+        "    }",
+        // Only the leaders: stopping a leader stops its followers
+        ...(commands === "v3" ? ["", ...templates.v3StopFactory("Lift", ["leftLift", "leftArm", "leftRoller", "invertedRoller"])] : []),
+        "}",
+    ]
+    add("frc.robot.subsystems", "Lift", liftBody)
+    const lift = files["src/main/java/frc/robot/subsystems/Lift.java"]
+    for (const wanted of [
+        "rightLift.setControl(new Follower(leftLift.getDeviceID(), MotorAlignmentValue.Opposed));",
+        "backLift.setControl(new Follower(leftLift.getDeviceID(), MotorAlignmentValue.Aligned));",
+        "rightArmConfig.follow(leftArm, true);",
+        "leftRoller.addFollower(rightRoller);",
+        "rightRoller.setInverted(true);",
+        "invertedRoller.addFollower(backRoller);",
+        "backRoller.setInverted(true);",
+        "import com.ctre.phoenix6.controls.Follower;",
+        "import com.ctre.phoenix6.signals.MotorAlignmentValue;",
+    ]) if (!lift.includes(wanted)) fail(`${commands} Lift (followers)`, `missing: ${wanted}`)
     if (commands === "v3") {
         // "Add as a factory" on a mechanism
         const target = startingProject("v3")["src/main/java/frc/robot/subsystems/Intake.java"]

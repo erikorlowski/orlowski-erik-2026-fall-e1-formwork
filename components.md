@@ -242,6 +242,7 @@ One device being added to a Subsystem.
   - Type Picker (device type, with its Tooltip)
   - Text Input (device name)
   - one **Device Parameter Field** for each of that device's Device Parameters
+  - for a motor (TalonFX, SparkMax, PWMSparkMax): **Follows another motor** (motor-followers-plan.md): a checkbox, then a **Leader** drop-down (motors of the same type on the form that don't follow one themselves) and **Spins opposite to the leader**. A follower's Inverted setting (and a TalonFX's Neutral Mode) is hidden, since the leader and Spins opposite decide it. The card title adds "follows leftMotor". A leader can have several followers. A TalonFX follower on a different CAN Bus than its leader gets a warning.
   - Icon Button (remove device)
 - **Data:** Hardware Device and Device Parameter (Framer CMS)
 - **Workflow:** 8

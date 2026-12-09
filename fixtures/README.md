@@ -48,3 +48,10 @@ Then export and run the checks again. These were written against WPILib 2027 alp
 - Coroutine's package.
 - The v3 controller class and its button names.
 - The v2 2027 Trigger and controller packages.
+
+And the motor followers (motor-followers-plan.md §2), against the 2027 vendor libraries:
+
+- Whether a TalonFX follower must be on the same CAN bus as its leader (FormWork warns; make it an error if so).
+- Whether a TalonFX or SPARK follower stops following when it's sent another request, such as stopMotor().
+- The package of PWMSparkMax / PWMMotorController in WPILib 2027 (addFollower).
+- `Follower(int, MotorAlignmentValue)` (Phoenix 6) and `SparkBaseConfig.follow(SparkBase, boolean)` (REVLib) are unchanged.
