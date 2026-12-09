@@ -64,6 +64,55 @@ describe("AI Line assistant", () => {
     expect(request.fallbacks).toBe("default");
   });
 
+  test("the project's command style reaches the prompt", async () => {
+    const t = setup();
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
+    modelReturns(goodSuggestion);
+    await as.action(api.ai.lineAssist, {
+      openFile: intake, line: 4, instruction: "", otherFiles: [], style: { commands: "v3", wpilibYear: 2027 },
+    });
+    const v3 = create.mock.calls[0][0].system as string;
+    expect(v3).toMatch(/Commands v3/);
+    expect(v3).toMatch(/coroutine\.yield\(\)/);
+    expect(v3).toMatch(/org\.wpilib packages/);
+
+    modelReturns(goodSuggestion);
+    await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [], style: { commands: "v2" } });
+    const v2 = create.mock.calls[1][0].system as string;
+    expect(v2).toMatch(/Commands v2/);
+    expect(v2).not.toMatch(/Commands v3/);
+
+    // Without a style (an older page), the prompt names neither
+    modelReturns(goodSuggestion);
+    const r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [] });
+    expect(r.status).toBe("ok");
+    expect(create.mock.calls[2][0].system).not.toMatch(/Commands v[23]/);
+  });
+
+  test("in a v3 project, a loop without a yield gets a warning", async () => {
+    const t = setup();
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
+    const loop = { ...goodSuggestion, code: "while (!atTop()) {\n    motor.setVoltage(6);\n}", replacesLine: false };
+    modelReturns(loop);
+    let r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [], style: { commands: "v3" } });
+    expect(r.status === "ok" && r.suggestion.missingContext).toMatch(/no coroutine\.yield\(\)/);
+
+    // The same code in a v2 project, or a v3 loop that yields, gets none
+    modelReturns(loop);
+    r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [], style: { commands: "v2" } });
+    expect(r.status === "ok" && r.suggestion.missingContext).toBeNull();
+    modelReturns({ ...loop, code: "while (!atTop()) {\n    motor.setVoltage(6);\n    coroutine.yield();\n}" });
+    r = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [], style: { commands: "v3" } });
+    expect(r.status === "ok" && r.suggestion.missingContext).toBeNull();
+
+    // Ask AI puts the warning in the note
+    modelReturns({ answer: "Loop until the top.", code: "while (!atTop()) { motor.setVoltage(6); }", locations: [], lookedAt: [], missingContext: null, note: null });
+    const other = await registerTeamWithApiKey(t, "Gear Heads"); // a fresh rate limit
+    const a = await other.as.action(api.ai.askAI, { question: "How?", openFile: intake, otherFiles: [], style: { commands: "v3" } });
+    expect(a.status).toBe("ok");
+    expect(a.status === "ok" && a.answer.note).toMatch(/no coroutine\.yield\(\)/);
+  });
+
   test("a line outside the file is refused without counting", async () => {
     const t = setup();
     const { as } = await registerTeamWithApiKey(t, "Robo Rams");

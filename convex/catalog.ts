@@ -7,6 +7,9 @@ import { getActivatedUserId } from "./lib/team";
 
 const MAX_ITEMS = 500;
 
+/** Which command library a Common Class belongs with. */
+const commandsStyle = v.union(v.literal("v2"), v.literal("v3"), v.literal("both"));
+
 /** The whole catalog, in CMS order, with each device's parameters nested. Null when signed out. */
 export const get = query({
   args: {},
@@ -29,7 +32,7 @@ export const get = query({
       }),
     ),
     commonClasses: v.array(
-      v.object({ slug: v.string(), title: v.string(), tooltip: v.string(), qualifiedName: v.string() }),
+      v.object({ slug: v.string(), title: v.string(), tooltip: v.string(), qualifiedName: v.string(), commandsStyle }),
     ),
   })),
   handler: async (ctx) => {
@@ -64,6 +67,7 @@ export const get = query({
         title: c.title,
         tooltip: c.tooltip,
         qualifiedName: c.qualifiedName,
+        commandsStyle: c.commandsStyle ?? ("both" as const),
       })),
     };
   },
@@ -88,6 +92,7 @@ const seedClass = v.object({
   title: v.string(),
   tooltip: v.string(),
   qualifiedName: v.string(),
+  commandsStyle: v.optional(commandsStyle),
 });
 
 /**
@@ -163,10 +168,10 @@ export const seed = internalMutation({
         .withIndex("by_slug", (q) => q.eq("slug", item.slug))
         .unique();
       if (existing) {
-        await ctx.db.patch("commonClasses", existing._id, { ...item, sortOrder });
+        await ctx.db.patch("commonClasses", existing._id, { ...item, commandsStyle: item.commandsStyle ?? "both", sortOrder });
         result.commonClasses.updated++;
       } else {
-        await ctx.db.insert("commonClasses", { ...item, sortOrder });
+        await ctx.db.insert("commonClasses", { ...item, commandsStyle: item.commandsStyle ?? "both", sortOrder });
         result.commonClasses.added++;
       }
       keptClasses.add(item.slug);

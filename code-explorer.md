@@ -185,6 +185,18 @@ A FormWork theme built with CodeMirror's `EditorView.theme(…, { dark: true })`
 - **Accept** applies the change through the editor, so a single Ctrl/Cmd+Z undoes it.
 - **Ask AI** Location Links (Workflow 12) scroll the editor to the line and highlight it for a moment.
 
+### Code Wizard inside the editor (built, commands-v3-plan.md §4)
+
+- **What it is:** a second helper next to the AI Line assistant, for common code whose syntax is hard to get right: command factories, Triggers, button bindings, default commands, sequences, waits, an "is at target" check and a whole Command class. A short form fills in a fixed template, so it needs no API key and doesn't count against the AI budget.
+- **Opening it:** the **Code Wizard** button in the header (Java Files only) or **Ctrl/Cmd+J**. It's drawn under the cursor line the same way as the AI Suggestion, and only one of the two is open at a time.
+- **Recipes that fit:** it lists only the recipes that make sense at that line, from a small outline of the File (`javaOutline.tsx`): what kind of File it is (Subsystem / Mechanism, Command, RobotContainer…) and whether the line is in the class body, a constructor, a method or a command's coroutine. Drop-downs offer the File's own motors, sensors and boolean methods, and the project's Subsystems and their command factories (read from the subsystems folder).
+- **Insert:** shows a preview, and **Also adds** for the imports and new fields it needs. **Insert** (or Ctrl/Cmd+Enter) makes one change through the editor, so a single Ctrl/Cmd+Z takes it back. **Edit** lets the team member change the code first. Empty fields don't block Insert: the code gets a `TODO` where each missing value would go (compiling placeholders such as `() -> false /* TODO: when it's done */`, or the whole line as a `// TODO:` comment when it can't work without the value), and empty names get a default that isn't already used in the class. Only values that would break the code, such as a Java keyword as a name or a non-number in a seconds field, stop Insert.
+- **Code:** recipes in `codeRecipes.tsx`, the panel in `codeWizard.tsx` (a CodeMirror block widget that Code View fills with a React portal). Both use the shared templates in `commandTemplates.tsx`. `scripts/check-recipes.mjs` in this repo renders every recipe for v2 and v3 and checks the result (see `fixtures/README.md`).
+
+### Commands v2 or v3
+
+The header shows which command library FormWork writes for, e.g. **Commands v3 · 2027** (`CommandsStyleBadge` in `projectProfile.tsx`). It's detected from the project (`build.gradle`'s WPILib year, `vendordeps`, and the imports in its Java Files); the menu can set it for the Team's project instead (saved in Convex as `projects.commandsStyle`), and **Why?** lists the evidence. It decides the Code Wizard's code, the Create pages' code, and the style the AI tools are told to use. Mixed projects and projects older than 2027 get a warning.
+
 ### Editing and saving
 
 **Decision: option A, editable with Save.** This is Workflow 14, "Edit and save a File". **Built:** Save (Ctrl/Cmd+S) writes the File to disk. Before writing, it checks whether the File changed on disk since it was opened (its last-modified time and text); if it did, a bar under the header asks: **Overwrite**, **Reload** (lose the changes here) or **Cancel**. The two options that were considered:

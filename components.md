@@ -275,6 +275,16 @@ The open File's text, with line numbers, a cursor line, and room for an AI sugge
 - **Data:** File Title and Content
 - **Workflows:** 7, 11
 
+### Code Wizard (Code Explorer) — [x] Built into Code View (drawn under the chosen line; `codeWizard.tsx`)
+Adds a line or block of common code from a short form instead of AI (code-explorer.md "Code Wizard inside the editor").
+- **States:** Choosing a recipe (search, the recipes that fit this line, "recent" first) · No recipes fit (Message saying where to put the cursor) · Filling in (fields, live Preview, **Also adds**) · Editing the preview · Needs fixing (Message, field errors)
+- **Contains:** Button · Text Input · drop-downs · a segmented choice · Checkbox · Code Block · Message · Commands style Badge
+- **Opened by:** the **Code Wizard** header button or Ctrl/Cmd+J. Closes the AI Suggestion, and the AI Suggestion closes it.
+- **Not saved anywhere** except the three recently used recipes (this browser's localStorage)
+
+### Commands Style Badge (Code Explorer header, Create pages) — [x] Created (`CommandsStyleBadge` in `projectProfile.tsx`)
+Shows **Commands v2** or **Commands v3** and the WPILib year; its menu chooses Auto / v2 / v3 for the Team's project and explains why.
+
 ### AI Suggestion (Code Explorer) — [x] Built into Code View (drawn under the chosen line)
 The AI Line assistant's suggestion, shown under the line it applies to.
 - **States:**
@@ -490,10 +500,16 @@ A checklist of the project's Subsystems. It replaces the earlier plan to use Lis
 | `javaGenerator.tsx` | Turns the form state into the Java File, one function per page kind. They share the helpers for `package`, imports, fields, constructors and methods. |
 | `catalog.tsx` | The Hardware Device, Device Parameter and Common Class lists, live from Convex (replaced `javaCatalog.tsx`). |
 | `javaEditorSetup.tsx` | The CodeMirror theme, Java colors and settings, moved out of `CodeView.tsx` so Code View and Java Preview share them. Two setups: **editable**, for Code View (typing, Save, syntax errors, AI Line assistant), and **read-only**, for Java Preview (colors, line numbers and selection only). |
-| `robotProject.tsx` | The project folder on disk: lazy tree, reading and writing Files, the duplicate-name check, the Create folders (`createFolders`). |
+| `robotProject.tsx` | The project folder on disk: lazy tree, reading and writing Files, the duplicate-name check, the Create folders (`createFolders`). The robot folder is found when the project opens: the shallowest folder under `src/main/java` with `Robot.java` (or `Main.java`), e.g. `frc/robot` or `first/robot`; its `subsystems` (or, when there's only a `mechanisms` folder, `mechanisms`) and `commands` folders and its package follow from it. `frc/robot` is the fallback. The Code Wizard doesn't rely on these folders: it reads every Java File under `src/main/java` and finds Subsystems / Mechanisms and Command classes by what they extend or implement. |
 | `sampleProject.tsx` | Sample Files shown only on the Framer canvas, where there's no folder on disk. |
 | `projectBridge.tsx` | Tells an open Code Explorer tab about a File a Create page just wrote to disk (`BroadcastChannel`). |
 | `aiBudget.tsx` | The Team AI budget meter shown in both AI tools (`AIBudgetMeter` and `budgetMeterElement()`), live from Convex. |
+| `projectProfile.tsx` | The project's command library (v2 or v3) and WPILib year: detected from the files on disk, or the Team's choice from Convex. `useProfile`, `codeStyle()`, `aiStyle()` and the Commands Style Badge. |
+| `javaImports.tsx` | Where each class comes from in each style (`org.wpilib.command2`, `org.wpilib.command3`, or `edu.wpi.first` before 2027), and adding missing imports to a File. Pure code. |
+| `commandTemplates.tsx` | The command code shared by the Create pages and the Code Wizard: factory methods of four shapes, Triggers, v2 and v3 Command classes, the v3 `stop()` default command. Pure code. |
+| `javaOutline.tsx` | A forgiving outline of a Java File (class, fields, methods, what kind of File, what's around a line) for the Code Wizard. Pure code. |
+| `codeRecipes.tsx` | The Code Wizard's recipes. Pure code, checked by `scripts/check-recipes.mjs`. |
+| `codeWizard.tsx` | The Code Wizard panel and its CodeMirror widget. |
 
 **Also (Convex and Home):** `convexClient.tsx` (one Convex client and sign-in for the page, function references, which deployment by hostname), `workspace.tsx` (the selected Computer, Team and Computers), `homeStore.tsx` (Home and Register Team state and actions), `folderAccess.tsx` (folder picker, IndexedDB, permission), `aiContext.tsx` (which Files go with an AI request), `ComputerList.tsx` (the computer list on Home) and `teamOverrides.tsx` (the overrides on Home, Register Team and the Top Bars).
 

@@ -24,7 +24,9 @@ Decisions that apply to every workflow:
 
 8. Create a Subsystem - On the Create Subsystem page, a team member names the Subsystem, adds Hardware Devices (from the Convex catalog) with their parameters, and defines methods, and the system checks the subsystems folder on disk for a duplicate name (while typing and again on Create) before writing the new Java File there. An open Code Explorer tab adds it to the tree and opens it.
 
-9. Create a Command - On the Create Command page, a team member names the Command and picks which Subsystems it uses from the .java Files in the subsystems folder on disk, and the system checks for a duplicate name before writing a skeleton Java File to the commands folder, with all four Command methods (isFinished returns false).
+8a. Command factories and Triggers from methods - On the Create Subsystem page, a method can be made a command factory: checking Command factory makes it return Command (the return type is locked) and builds the command in its body, run once, every loop, until it's cancelled then stop, or until a condition. A boolean method can also get a Trigger field. The code follows the project's command style. In v3 the Mechanism also gets a stop() command as its default command when it has motors.
+
+9. Create a Command - On the Create Command page, a team member names the Command and picks which Subsystems (v3: Mechanisms) it uses from the .java Files in the subsystems folder on disk, and the system checks for a duplicate name before writing a skeleton Java File to the commands folder. In a Commands v2 project it has all four Command methods (isFinished returns false). In a v3 project it's a class built with Command.requiring(...).executing(coroutine -> ...), with whenExited, an optional whenCanceled, and a choice of what the command does (until a condition, for a time, repeat, or in stages); it can also be added as a factory method to one Mechanism instead, or written as a class that implements Command.
 
 10. Create a Base Java Class - On the Create Base Java Class page, a team member names the class and defines its methods, and the system checks for a duplicate name before writing the new Java File to the robot folder (src/main/java/frc/robot).
 
@@ -37,3 +39,7 @@ Decisions that apply to every workflow:
 14. Edit and save a File - In Code Explorer, a team member edits the open File and presses Save (or Ctrl/Cmd+S), and the browser writes the File back to disk. If the File changed on disk since it was opened (for example in VS Code), the team member is asked whether to overwrite it or reload it first.
 
 15. See the Team's AI budget - In Code Explorer, both AI tools show how many AI requests the Team has used this month out of its limit, updating live for everyone on the Team. The meter turns yellow at 80% and red at 100%, when the AI tools stop accepting requests until the start of next month. The limit is set per Team in Convex (the monthlyAiLimit field in the teams table, or `npx convex run teams:setMonthlyAiLimit '{"teamName": "...", "limit": 300}'`).
+
+16. Use the Code Wizard - In Code Explorer, a team member opens the Code Wizard at a line of a Java File (button or Ctrl/Cmd+J), picks one of the recipes that fit there, fills in a short form and inserts the code, with any imports and fields it needs, as one change they can undo. No AI is used and nothing is sent to Convex.
+
+17. Choose Commands v2 or v3 - FormWork detects which command library the open project uses (from build.gradle, vendordeps and the Java Files); a team member can set it for the Team's project instead from the Commands badge (Auto, v2 or v3), which is saved in Convex on the project. Every Create page, the Code Wizard and both AI tools follow it.

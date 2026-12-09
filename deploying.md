@@ -38,6 +38,13 @@ Review the `convex-integration` branch, merge it into main, and publish.
 
 After a merge Framer can fail to render a page until the files that import a changed code file are saved again (open and save `CreateForm.tsx`, `CreateFormParts.tsx` and `createStore.tsx` if a Create page is blank).
 
+## Commands v2 and v3 (Framer branch `commands-v2-v3`)
+
+- Convex: deploy as usual. `projects.commandsStyle` and `commonClasses.commandsStyle` are optional, so there's no backfill: a project without one detects its style, and a class without one counts as "both".
+- Reseed the catalog after the deploy (`npm run seed:catalog`, and `-- --prod`): the seed adds the Commands Style of each Common Class and the v3 classes (Command, Mechanism, Trigger, Coroutine). Until then the Type Picker shows the v2 classes in v3 projects too.
+- Framer: the branch is based on `frc-2027-catalog`; merge that first (or together).
+- Check the guesses marked "check at WPILib 2027 Beta 1" in `javaImports.tsx` and `commandTemplates.tsx` (Coroutine's package, the v3 controller class and its button names, the v2 2027 Trigger and controller packages), then run `scripts/check-recipes.mjs` and compile its output (`fixtures/README.md`).
+
 ## 4. Check
 
 On the live site in Chrome or Edge: register a Team with an email address, enter the activation key from the email, add a Computer (choose its folder), open Code Explorer, save a File, create a Subsystem, and ask one AI question. The Team AI budget meter should show 1 request.

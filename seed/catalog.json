@@ -351,97 +351,141 @@
       "slug": "rotation2d",
       "title": "Rotation2d",
       "tooltip": "An angle in 2D, stored as a rotation. org.wpilib.math.geometry.Rotation2d Returned by Pigeon2.getRotation2d() and used for robot heading.",
-      "qualifiedName": "org.wpilib.math.geometry.Rotation2d"
+      "qualifiedName": "org.wpilib.math.geometry.Rotation2d",
+      "commandsStyle": "both"
     },
     {
       "slug": "pose2d",
       "title": "Pose2d",
       "tooltip": "A position on the field (x, y in meters) plus a heading. org.wpilib.math.geometry.Pose2d",
-      "qualifiedName": "org.wpilib.math.geometry.Pose2d"
+      "qualifiedName": "org.wpilib.math.geometry.Pose2d",
+      "commandsStyle": "both"
     },
     {
       "slug": "translation2d",
       "title": "Translation2d",
       "tooltip": "An x, y offset in meters, e.g. where a swerve module sits relative to the robot center. org.wpilib.math.geometry.Translation2d",
-      "qualifiedName": "org.wpilib.math.geometry.Translation2d"
+      "qualifiedName": "org.wpilib.math.geometry.Translation2d",
+      "commandsStyle": "both"
     },
     {
       "slug": "chassisspeeds",
       "title": "ChassisSpeeds",
       "tooltip": "How fast the whole robot is moving: forward (vx), sideways (vy) and turning (omega). edu.wpi.first.math.kinematics.ChassisSpeeds",
-      "qualifiedName": "edu.wpi.first.math.kinematics.ChassisSpeeds"
+      "qualifiedName": "edu.wpi.first.math.kinematics.ChassisSpeeds",
+      "commandsStyle": "both"
     },
     {
       "slug": "swervemodulestate",
       "title": "SwerveModuleState",
       "tooltip": "Speed and angle for one swerve module. edu.wpi.first.math.kinematics.SwerveModuleState",
-      "qualifiedName": "edu.wpi.first.math.kinematics.SwerveModuleState"
+      "qualifiedName": "edu.wpi.first.math.kinematics.SwerveModuleState",
+      "commandsStyle": "both"
     },
     {
       "slug": "command",
       "title": "Command",
       "tooltip": "An action the robot performs, scheduled by the command scheduler. org.wpilib.command2.Command",
-      "qualifiedName": "org.wpilib.command2.Command"
+      "qualifiedName": "org.wpilib.command2.Command",
+      "commandsStyle": "v2"
     },
     {
       "slug": "trigger",
       "title": "Trigger",
       "tooltip": "A condition, such as a button press, that starts or stops a Command. org.wpilib.command2.button.Trigger",
-      "qualifiedName": "org.wpilib.command2.button.Trigger"
+      "qualifiedName": "org.wpilib.command2.button.Trigger",
+      "commandsStyle": "v2"
     },
     {
       "slug": "statussignal",
       "title": "StatusSignal<T>",
       "tooltip": "A live value read from a CTRE Phoenix 6 device, such as TalonFX.getPosition(). Call refresh() before getValue() for a fresh reading. com.ctre.phoenix6.StatusSignal",
-      "qualifiedName": "com.ctre.phoenix6.StatusSignal"
+      "qualifiedName": "com.ctre.phoenix6.StatusSignal",
+      "commandsStyle": "both"
     },
     {
       "slug": "angle",
       "title": "Angle",
       "tooltip": "A typed angle measurement from the WPILib units library. Phoenix 6 position getters return StatusSignal<Angle>. org.wpilib.units.measure.Angle",
-      "qualifiedName": "org.wpilib.units.measure.Angle"
+      "qualifiedName": "org.wpilib.units.measure.Angle",
+      "commandsStyle": "both"
     },
     {
       "slug": "optional",
       "title": "Optional<T>",
       "tooltip": "A value that may be missing. DriverStation.getAlliance() returns Optional<Alliance> because the alliance is unknown until the robot connects to the field. java.util.Optional",
-      "qualifiedName": "java.util.Optional"
+      "qualifiedName": "java.util.Optional",
+      "commandsStyle": "both"
     },
     {
       "slug": "doublesupplier",
       "title": "DoubleSupplier",
       "tooltip": "A function that returns a double when called. Commands take joystick axes as DoubleSupplier so they read the current value every loop. java.util.function.DoubleSupplier",
-      "qualifiedName": "java.util.function.DoubleSupplier"
+      "qualifiedName": "java.util.function.DoubleSupplier",
+      "commandsStyle": "both"
     },
     {
       "slug": "supplier",
       "title": "Supplier<T>",
       "tooltip": "",
-      "qualifiedName": ""
+      "qualifiedName": "",
+      "commandsStyle": "both"
     },
     {
       "slug": "invertedvalue",
       "title": "InvertedValue",
       "tooltip": "Which direction counts as positive for a TalonFX: CounterClockwise_Positive or Clockwise_Positive. com.ctre.phoenix6.signals.InvertedValue",
-      "qualifiedName": "com.ctre.phoenix6.signals.InvertedValue"
+      "qualifiedName": "com.ctre.phoenix6.signals.InvertedValue",
+      "commandsStyle": "both"
     },
     {
       "slug": "neutralmodevalue",
       "title": "NeutralModeValue",
       "tooltip": "What a TalonFX does with zero output: Brake or Coast. com.ctre.phoenix6.signals.NeutralModeValue",
-      "qualifiedName": "com.ctre.phoenix6.signals.NeutralModeValue"
+      "qualifiedName": "com.ctre.phoenix6.signals.NeutralModeValue",
+      "commandsStyle": "both"
     },
     {
       "slug": "motortype",
       "title": "SparkLowLevel.MotorType",
       "tooltip": "kBrushless for NEO motors, kBrushed for brushed motors. Setting this wrong on a NEO can damage it. com.revrobotics.spark.SparkLowLevel.MotorType",
-      "qualifiedName": "com.revrobotics.spark.SparkLowLevel.MotorType"
+      "qualifiedName": "com.revrobotics.spark.SparkLowLevel.MotorType",
+      "commandsStyle": "both"
     },
     {
       "slug": "pneumaticsmoduletype",
       "title": "PneumaticsModuleType",
       "tooltip": "CTRE_PCM or REV_PH: which pneumatics module the solenoid or compressor is wired to. org.wpilib.hardware.pneumatic.PneumaticsModuleType",
-      "qualifiedName": "org.wpilib.hardware.pneumatic.PneumaticsModuleType"
+      "qualifiedName": "org.wpilib.hardware.pneumatic.PneumaticsModuleType",
+      "commandsStyle": "both"
+    },
+    {
+      "slug": "command-v3",
+      "title": "Command",
+      "tooltip": "An action the robot performs, written as a coroutine that can wait, loop and run other commands. org.wpilib.command3.Command",
+      "qualifiedName": "org.wpilib.command3.Command",
+      "commandsStyle": "v3"
+    },
+    {
+      "slug": "mechanism",
+      "title": "Mechanism",
+      "tooltip": "A part of the robot that one command uses at a time, such as an intake or an elevator. Commands v3’s version of a Subsystem. org.wpilib.command3.Mechanism",
+      "qualifiedName": "org.wpilib.command3.Mechanism",
+      "commandsStyle": "v3"
+    },
+    {
+      "slug": "trigger-v3",
+      "title": "Trigger",
+      "tooltip": "A condition, such as a button press, that starts or stops a Command. org.wpilib.command3.Trigger",
+      "qualifiedName": "org.wpilib.command3.Trigger",
+      "commandsStyle": "v3"
+    },
+    {
+      "slug": "coroutine",
+      "title": "Coroutine",
+      "tooltip": "Passed to a command’s code so it can pause with yield(), wait() and waitUntil(), and run other commands with await(). org.wpilib.command3.Coroutine",
+      "qualifiedName": "org.wpilib.command3.Coroutine",
+      "commandsStyle": "v3"
     }
   ]
 }

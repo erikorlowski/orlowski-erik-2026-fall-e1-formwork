@@ -1,0 +1,50 @@
+# Code Wizard and command template fixtures
+
+`scripts/check-recipes.mjs` renders the Java that FormWork writes, for Commands v2 and v3, and checks it.
+The renders go to `fixtures/out/`, which git ignores.
+
+## Run the checks
+
+The templates live in the Framer project's code files. Export them, then run the checks:
+
+```bash
+npx @framer/agent@latest exec -s <session> < scripts/framer-export-code.js   # prints a folder
+node scripts/check-recipes.mjs <that folder>
+```
+
+It needs Node 22.18 or later, which runs TypeScript directly. It exits with an error if something fails.
+
+What it does:
+
+- Builds a small robot project for each style: Intake and Elevator subsystems and a RobotContainer.
+- Applies every Code Wizard recipe to it, at the kind of line where the wizard offers that recipe, one after another, the way **Insert** does.
+- Adds what the Create pages write: Command classes of every v3 shape, a subsystem with a factory of every shape, a Trigger, and the v3 `stop()` default command.
+- Checks every File:
+  - braces balance;
+  - the class still reads;
+  - every v3 `while` loop has a `coroutine.yield()` (or a wait or await);
+  - nothing is imported twice;
+  - no v2 imports appear in v3 code, and no v3 imports in v2 code.
+- Writes the projects to `fixtures/out/robot-v2` and `fixtures/out/robot-v3`.
+
+## Compile them (by hand, each season)
+
+The checks above don't compile the Java. To find out whether WPILib really has the classes and methods FormWork writes:
+
+1. In VS Code, run **WPILib: Create a new project**: a command-based Java project for the current year.
+2. Add the Phoenix 6 and REVLib vendor libraries.
+3. Copy `src/` from `fixtures/out/robot-v2` (or `robot-v3`) over the new project's `src/`.
+4. Run `./gradlew compileJava`.
+
+In 2027, the v3 build also runs WPILib's compiler plugin, which reports loops that have no yield.
+
+Fix any errors in the Framer code files:
+
+- `javaImports.tsx` for packages.
+- `commandTemplates.tsx` or `codeRecipes.tsx` for code.
+
+Then export and run the checks again. These were written against WPILib 2027 alpha 8. Check them at Beta 1 (they're marked in those files):
+
+- Coroutine's package.
+- The v3 controller class and its button names.
+- The v2 2027 Trigger and controller packages.

@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { setup, registerTeam, PASSWORD } from "./test.setup";
-import catalogSeed from "../seed/catalog.json";
+import type { FunctionArgs } from "convex/server";
+import catalogJson from "../seed/catalog.json";
+
+// JSON imports widen "v2" to string; the seed's validator checks the values when it runs
+const catalogSeed = catalogJson as FunctionArgs<typeof internal.catalog.seed>;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -106,6 +110,30 @@ describe("computers", () => {
     await expect(as.mutation(api.computers.create, { name: "x".repeat(61), folderName: "y" })).rejects.toThrow(/NAME_TOO_LONG/);
     await expect(as.mutation(api.computers.create, { name: "x", folderName: "y".repeat(256) })).rejects.toThrow(/FOLDER_NAME_TOO_LONG/);
     expect(await as.query(api.computers.list, {})).toEqual([]);
+  });
+
+  test("the commands style is auto until chosen, survives a folder change, and only the owner can set it", async () => {
+    const t = setup();
+    const a = await registerTeam(t, "Robo Rams");
+    const b = await registerTeam(t, "Gear Heads");
+    const pit = await a.as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "2027-robot" });
+    const styleOf = async () => (await a.as.query(api.computers.list, {}))![0].project!.commandsStyle;
+    expect(await styleOf()).toBe("auto");
+
+    await a.as.mutation(api.computers.setCommandsStyle, { computerId: pit, style: "v3" });
+    expect(await styleOf()).toBe("v3");
+    await a.as.mutation(api.computers.setFolder, { computerId: pit, folderName: "2027-robot-v2" });
+    expect(await styleOf()).toBe("v3");
+
+    await expect(b.as.mutation(api.computers.setCommandsStyle, { computerId: pit, style: "v2" })).rejects.toThrow(/COMPUTER_NOT_FOUND/);
+    await expect(t.mutation(api.computers.setCommandsStyle, { computerId: pit, style: "v2" })).rejects.toThrow(/NOT_SIGNED_IN/);
+    expect(await styleOf()).toBe("v3");
+
+    // Back to auto clears the stored choice
+    await a.as.mutation(api.computers.setCommandsStyle, { computerId: pit, style: "auto" });
+    expect(await styleOf()).toBe("auto");
+    const projects = await t.run((ctx) => ctx.db.query("projects").collect());
+    expect(projects[0].commandsStyle).toBeUndefined();
   });
 
   test("a Team can have at most 50 Computers", async () => {
@@ -230,6 +258,7 @@ describe("catalog", () => {
     expect(catalog.hardwareDevices[0].params.map((p) => p.slug)).toEqual(["talonfx-id", "talonfx-brake"]);
     expect(catalog.hardwareDevices[1].params.map((p) => p.slug)).toEqual(["pigeon2-id"]);
     expect(catalog.commonClasses[0].qualifiedName).toBe("edu.wpi.first.math.geometry.Rotation2d");
+    expect(catalog.commonClasses[0].commandsStyle).toBe("both"); // seeded without one
 
     const again = await t.mutation(internal.catalog.seed, small);
     expect(again.hardwareDevices).toEqual({ added: 0, updated: 2, removed: 0 });
@@ -273,6 +302,12 @@ describe("catalog", () => {
     expect(catalog.hardwareDevices).toHaveLength(catalogSeed.hardwareDevices.length);
     expect(catalog.hardwareDevices.flatMap((d) => d.params)).toHaveLength(catalogSeed.deviceParameters.length);
     expect(catalog.commonClasses).toHaveLength(catalogSeed.commonClasses.length);
+    // Commands v2 and v3 both have a Command, told apart by commandsStyle
+    const commands = catalog.commonClasses.filter((c) => c.title === "Command");
+    expect(commands.map((c) => [c.commandsStyle, c.qualifiedName]).sort()).toEqual([
+      ["v2", "org.wpilib.command2.Command"],
+      ["v3", "org.wpilib.command3.Command"],
+    ]);
   });
 });
 

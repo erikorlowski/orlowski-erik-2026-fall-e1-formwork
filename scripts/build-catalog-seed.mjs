@@ -8,6 +8,7 @@
 // - Hardware Device shortTitle: the title up to " (", e.g. "DutyCycleEncoder".
 // - Common Class tooltip: the formatted text as plain text.
 // - Common Class qualifiedName: the last fully qualified class name in the tooltip's code.
+// - Common Class commandsStyle: the "Commands Style" option (v2, v3 or both; empty means both).
 // Draft items are left out.
 import fs from "node:fs"
 import path from "node:path"
@@ -29,7 +30,9 @@ function itemsOf(name) {
             const row = { slug: item.slug }
             for (const field of collection.fields) {
                 const cell = item.fieldData[field.id]
-                row[field.name] = cell && typeof cell === "object" && "value" in cell ? cell.value : cell
+                const value = cell && typeof cell === "object" && "value" in cell ? cell.value : cell
+                // An option field's value is a case id: use the case's name
+                row[field.name] = field.cases?.find((c) => c.id === value)?.name ?? value
             }
             return row
         })
@@ -55,6 +58,12 @@ export function qualifiedNameFrom(html = "") {
     const codes = [...html.matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)].map((m) => plainText(m[1]))
     const names = codes.filter((code) => /^(?:[a-z_]\w*\.)+[A-Z]\w*(?:\.[A-Z]\w*)*$/.test(code))
     return names.at(-1) ?? ""
+}
+
+// The Common Class "Commands Style" option: "v2", "v3" or "both" (anything else, or empty, is "both").
+export function commandsStyleFrom(value) {
+    const style = String(value ?? "").trim().toLowerCase()
+    return style === "v2" || style === "v3" ? style : "both"
 }
 
 const devices = itemsOf("Hardware Device")
@@ -96,6 +105,7 @@ const commonClasses = classes.map((c) => ({
     title: c.Title ?? "",
     tooltip: plainText(c.Tooltip ?? ""),
     qualifiedName: qualifiedNameFrom(c.Tooltip ?? ""),
+    commandsStyle: commandsStyleFrom(c["Commands Style"]),
 }))
 
 const seed = { hardwareDevices, deviceParameters, commonClasses }

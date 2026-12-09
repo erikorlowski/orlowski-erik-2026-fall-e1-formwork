@@ -43,13 +43,16 @@ async function projectOf(ctx: MutationCtx, computerId: Id<"computers">) {
     .first();
 }
 
+/** The command library a Project's code is written for, as the team chose it. "auto" means detect it. */
+export const commandsStyleChoice = v.union(v.literal("auto"), v.literal("v2"), v.literal("v3"));
+
 const computerView = v.object({
   _id: v.id("computers"),
   name: v.string(),
   createdAt: v.number(),
   project: v.union(
     v.null(),
-    v.object({ _id: v.id("projects"), title: v.string(), folderName: v.string() }),
+    v.object({ _id: v.id("projects"), title: v.string(), folderName: v.string(), commandsStyle: commandsStyleChoice }),
   ),
 });
 
@@ -76,7 +79,12 @@ export const list = query({
           _id: computer._id,
           name: computer.name,
           createdAt: computer._creationTime,
-          project: project && { _id: project._id, title: project.title, folderName: project.folderName },
+          project: project && {
+            _id: project._id,
+            title: project.title,
+            folderName: project.folderName,
+            commandsStyle: project.commandsStyle ?? ("auto" as const),
+          },
         };
       }),
     );
@@ -127,6 +135,22 @@ export const setFolder = mutation({
     } else {
       await ctx.db.patch("projects", project._id, { title: folderName, folderName });
     }
+    return null;
+  },
+});
+
+/**
+ * Choose which command library FormWork writes code for on this Computer's Project:
+ * "v2", "v3", or "auto" to detect it from the project's imports.
+ */
+export const setCommandsStyle = mutation({
+  args: { computerId: v.id("computers"), style: commandsStyleChoice },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const computer = await ownComputer(ctx, args.computerId);
+    const project = await projectOf(ctx, computer._id);
+    if (project === null) throw new ConvexError({ code: "PROJECT_NOT_FOUND" as const });
+    await ctx.db.patch("projects", project._id, { commandsStyle: args.style === "auto" ? undefined : args.style });
     return null;
   },
 });

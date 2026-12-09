@@ -22,12 +22,18 @@ import {
   lineSchema,
   lineSystemPrompt,
   LIMITS,
+  styleNote,
   type ProjectFile,
 } from "./lib/aiPrompts";
 
 /* ---------- Arguments and results ---------- */
 
 const fileArg = v.object({ path: v.string(), text: v.string() });
+
+/** The project's command library and WPILib year, worked out in the browser. Optional, so older pages still work. */
+const styleArg = v.optional(
+  v.object({ commands: v.union(v.literal("v2"), v.literal("v3")), wpilibYear: v.optional(v.number()) }),
+);
 
 const budgetView = v.object({ used: v.number(), limit: v.number() });
 
@@ -167,6 +173,7 @@ export const lineAssist = action({
     instruction: v.string(),
     /** A few related Files chosen in the browser, for context. */
     otherFiles: v.array(fileArg),
+    style: styleArg,
   },
   returns: v.union(v.object({ status: v.literal("ok"), suggestion: suggestionView, budget: budgetView }), failure),
   handler: async (ctx, args) => {
@@ -184,8 +191,8 @@ export const lineAssist = action({
         filesBlock(args.openFile, args.otherFiles) +
         `\n\nThe chosen line is line ${args.line} of ${args.openFile.path}:\n${lines[args.line - 1]}\n\n` +
         `Instruction: ${args.instruction.trim() || "(none: suggest what this line most likely needs)"}`;
-      const raw = await callModel(reserved.apiKey, lineSystemPrompt, content, lineSchema);
-      const suggestion = checkLineSuggestion(raw, args.openFile, args.otherFiles);
+      const raw = await callModel(reserved.apiKey, lineSystemPrompt + styleNote(args.style), content, lineSchema);
+      const suggestion = checkLineSuggestion(raw, args.openFile, args.otherFiles, args.style);
       if (!suggestion) throw new AIRequestError("The assistant’s answer couldn’t be used. Try again.");
       return { status: "ok" as const, suggestion, budget: reserved.budget };
     } catch (error) {
@@ -205,6 +212,7 @@ export const askAI = action({
     openFile: v.union(v.null(), fileArg),
     /** Other Files the browser judged relevant (size-limited). */
     otherFiles: v.array(fileArg),
+    style: styleArg,
   },
   returns: v.union(v.object({ status: v.literal("ok"), answer: answerView, budget: budgetView }), failure),
   handler: async (ctx, args) => {
@@ -221,8 +229,8 @@ export const askAI = action({
         filesBlock(args.openFile, args.otherFiles) +
         (args.openFile ? `\n\nThe file open in the editor is ${args.openFile.path}.` : "\n\nNo file is open in the editor.") +
         `\n\nQuestion: ${question}`;
-      const raw = await callModel(reserved.apiKey, askSystemPrompt, content, askSchema);
-      const answer = checkAskAnswer(raw, args.openFile ? [args.openFile, ...args.otherFiles] : args.otherFiles);
+      const raw = await callModel(reserved.apiKey, askSystemPrompt + styleNote(args.style), content, askSchema);
+      const answer = checkAskAnswer(raw, args.openFile ? [args.openFile, ...args.otherFiles] : args.otherFiles, args.style);
       if (!answer) throw new AIRequestError("The assistant’s answer couldn’t be used. Try again.");
       return { status: "ok" as const, answer, budget: reserved.budget };
     } catch (error) {

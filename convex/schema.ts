@@ -72,6 +72,10 @@ export default defineSchema({
     computerId: v.id("computers"),
     title: v.string(),
     folderName: v.string(),
+    // Which WPILib command library FormWork writes code for in this Project:
+    // Commands v2 or v3. Missing means "auto": the browser works it out from the
+    // project's imports (see commands-v3-plan.md).
+    commandsStyle: v.optional(v.union(v.literal("v2"), v.literal("v3"))),
   }).index("by_computerId", ["computerId"]),
 
   // AI requests per Team per calendar month (UTC), e.g. month "2026-12".
@@ -116,6 +120,9 @@ export default defineSchema({
     // Full class name for the import line, taken from the tooltip's code,
     // e.g. "edu.wpi.first.math.geometry.Rotation2d". Empty when there is none.
     qualifiedName: v.string(),
+    // Which command library the class belongs with: "v2", "v3" or "both".
+    // Optional only for classes seeded before the field existed (they count as "both").
+    commandsStyle: v.optional(v.union(v.literal("v2"), v.literal("v3"), v.literal("both"))),
     sortOrder: v.number(),
   })
     .index("by_slug", ["slug"])

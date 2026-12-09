@@ -15,7 +15,8 @@ for (const collection of await framer.getCollections()) {
     const fields = await collection.getFields()
     const items = await collection.getItems()
     out[collection.name] = {
-        fields: fields.map((f) => ({ id: f.id, name: f.name, type: f.type })),
+        // Option fields store a case id: keep the case names so the seed can read them
+        fields: fields.map((f) => ({ id: f.id, name: f.name, type: f.type, cases: f.cases?.map((c) => ({ id: c.id, name: c.name })) })),
         items: items.map((i) => ({ slug: i.slug, draft: i.draft, fieldData: i.fieldData })),
     }
 }
