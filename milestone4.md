@@ -1,6 +1,8 @@
 # Milestone 4: FormWork on live data
 
-FormWork helps high school FIRST Robotics teams write their robot's Java code. The front end is a Framer site. Its code components and code overrides call a [Convex](https://convex.dev) backend, which holds accounts, each team's settings and the AI features. Every function described here is in the [convex/](convex/) folder. They are all tested with `convex-test` in the `*.test.ts` files next to them.
+FormWork is a web app that helps high school FIRST Robotics Competition (FRC) students write code. In essence, the challenge of teaching students how to program in FRC is to take them from learning where the semi-colon key is on the keyboard, to being able to use Object Oriented Java, complete with Lambdas and asynchronous routines in the space of a month. Predictably, students become so overwhelmed with the syntax of Java and the WPILib, that instead of learning the logic of programming, they're simply learning to listen to a mentor tell them where the comma goes.
+
+This is where FormWork comes in. Instead of students needing to memorize complex syntax, students describe what they want in forms, such as a Subsystem with two motors, a Command or a plain class. FormWork writes the Java files straight into the team's robot project on their computer. It also has an editor for the project, a template-based Code Wizard, and two AI helpers, Ask AI and the AI Line assistant, which run on the team's own Anthropic API key.
 
 The design system, the pages and the seven legibility patterns are on the Milestone 3 submission page ([milestone3.md](milestone3.md)), not repeated here.
 

@@ -327,9 +327,9 @@ Comments: The site is flat. Every page is one level below the root, with short p
 
 ### Provenance
 
-- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH (check this)
-- JavaPreview: https://framer.com/m/JavaPreview-mTQLhI8Gb6JS.js@JcBeweOgJhg6Diq8jSAK#JavaPreview (check this)
-- Badge: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#Badge (check this)
+- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH
+- JavaPreview: https://framer.com/m/JavaPreview-mTQLhI8Gb6JS.js@JcBeweOgJhg6Diq8jSAK#JavaPreview
+- Badge: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#Badge
 
 Comments: Where content comes from is marked visually. Anything the AI writes uses the purple AI colors in the Ask AI Panel, so it is never mixed up with the team's own code. Code the form generates is shown in the Java Preview with a "Preview · read-only" badge and a footer saying it was built from the form.
 
@@ -349,8 +349,8 @@ I chose to show what the AI didn't know instead of a percentage score. A number 
 
 ### Latency
 
-- Spinner: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#Spinner (check this)
-- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH (check this)
+- Spinner: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#Spinner
+- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH
 
 Comments: Spinner shows that work is happening, for example while the AI is answering. Quick reactions (button hover, opening a folder in the tree) take 120ms so they feel instant. The Java Preview updates as soon as the form changes, and lines that change flash briefly so people see the result right away.
 
@@ -358,8 +358,8 @@ With the real AI connected, an answer takes several seconds, so the wait has lim
 
 ### Refusal
 
-- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH (check this)
-- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL (check this)
+- Ask AI Panel: https://framer.com/m/AskAIPanel-ltk66Y.js@qNmkaA97gS2cRyJMnuPH
+- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL
 
 Comments: The Ask AI Panel is where the AI says it can't help, for example when a question needs details it doesn't have. Message's Warning and Info types are how the app explains why something can't be done.
 
@@ -374,16 +374,16 @@ When a request fails, it doesn't count against the team's AI budget.
 
 ### Correction
 
-- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL (check this)
-- Text Input: https://framer.com/m/Text-Input-69tGhB.js@OoSQgSWc6bxQO05cVyE2 (check this)
-- ClassNameField: https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@w4JYaEDOA73gZRKsz654#ClassNameField (check this)
-- PlaceholderHint: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#PlaceholderHint (check this)
+- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL
+- Text Input: https://framer.com/m/Text-Input-69tGhB.js@OoSQgSWc6bxQO05cVyE2
+- ClassNameField: https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@w4JYaEDOA73gZRKsz654#ClassNameField
+- PlaceholderHint: https://framer.com/m/formworkUI-8opgO7rR9KEG.js@hLvD8SGntDaxRnoENOOH#PlaceholderHint
 
 Comments: Mistakes are caught early and shown where they happen. Text Input has an Error variant, ClassNameField checks Java class names as the person types, and Message explains what went wrong inline. PlaceholderHint suggests a correct default value that the right-arrow key fills in. Because the Java Preview is rebuilt from the form, a wrong value is fixed by changing the form, never by hand-editing generated code. The List Row's Editing state lets a wrong code path be corrected in place. The code window in Code Explorer includes syntax error checking to catch simple Java syntax errors early. For the AI Line Assistant, users are able to edit the AI suggestion to correct any errors.
 
 ### Consent
 
-- Confirm Dialog: https://framer.com/m/Confirm-Dialog-tYkHp6.js@lOu8vfUquaG5RD1QJiV9 (check this)
+- Confirm Dialog: https://framer.com/m/Confirm-Dialog-tYkHp6.js@lOu8vfUquaG5RD1QJiV9
 
 Comments: Actions that are hard to undo, such as removing a computer, need explicit confirmation in a Confirm Dialog. The Destructive variant has a red confirm button, and a dimmed backdrop keeps attention on the choice. Files are only written when the person presses Create. The preview is read-only until then.
 
@@ -411,3 +411,78 @@ The numbers are now real. They are counted in Convex for each team and month, an
 - **A failed request costs nothing.** If the AI couldn't answer, for example because of a timeout or a refusal, the request is given back, and the meter shows the lower count. Students shouldn't pay for answers they didn't get.
 
 The default limit is 200 requests a month, and it can be changed for each team. Requests are also limited to a few in quick succession, so a stuck button or a script can't use the budget in seconds.
+## D. Components added since the first submission
+
+These components were added for the Code Wizard, Commands v3, the new account workflow and the team's API key. Where a page section above already describes the screen, this section describes the parts it is built from.
+
+### Code Wizard
+
+Designed in: Code Explorer (https://formwork.framer.ai/code-explorer)
+
+- Code Wizard (code building block): https://framer.com/m/codeWizard-QMMoDgIIPSFp.js@p1d07EBxuN4hqKPT7Fv3#CodeWizardPortal
+- Wand icon (code building block): https://framer.com/m/codeWizard-QMMoDgIIPSFp.js@p1d07EBxuN4hqKPT7Fv3#WandIcon
+- Combobox (code building block): https://framer.com/m/TypePicker-q75K7VXEfXl6.js@wKdeozjBaYz3e9rZL45i#Combobox
+- MethodFields (code building block): https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@0GgmZ1kIPg1ZE65AyfWf#MethodFields
+- DeviceFields (code building block): https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@0GgmZ1kIPg1ZE65AyfWf#DeviceFields
+
+Comments: The Code Wizard inserts code at a line of a Java file from a short form. It opens from the wand button above the editor, or with Ctrl/Cmd+J, and is drawn inside the editor under the chosen line, the same way as the AI Line assistant. Only one of the two is open at a time. It has three steps:
+
+1. **Choose a recipe.** A search box and the recipes that fit where the cursor is, with the three most recently used first. If none fit, the wizard says where to put the cursor instead, for example in a subsystem's constructor or in RobotContainer's configureBindings().
+2. **Fill in the fields**, with a live preview of the code it will insert. The fields are text boxes, drop-downs, choice groups and the **Combobox**, which offers a list but also accepts a typed value. Mistakes are shown after Insert is pressed, not while the student is still typing.
+3. **Insert** (or Ctrl/Cmd+Enter). The code, its imports and any field it needs go in as one change, which one Undo takes back.
+
+There are 12 recipes: Trigger from a method, Trigger from a sensor, Default command, Button binding, Command sequence or parallel, Wait or timeout, Command class skeleton, Is at target, New method, Hardware device, Device method and Coroutine methods. The New method and Hardware device recipes use **MethodFields** and **DeviceFields**, the same fields as the Method Editor and Hardware Device Editor on the Create pages, so adding a method or a motor looks the same in both places. The wizard uses fixed templates and no AI, so it isn't purple and doesn't use the AI budget.
+
+### Commands v3
+
+Designed in: Code Explorer, Create Subsystem and Create Command (https://formwork.framer.ai/create-command)
+
+- Command library badge (code building block): https://framer.com/m/projectProfile-XcErwy1hVYo7.js@rQJTo5Q3GAns14O6ARJV#CommandsStyleBadge
+- V3CommandOptions (code building block): https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@0GgmZ1kIPg1ZE65AyfWf#V3CommandOptions
+- ChoiceGroup (code building block): https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@0GgmZ1kIPg1ZE65AyfWf#ChoiceGroup
+- CheckRow (code building block): https://framer.com/m/CreateFormParts-W9EF7ILksDyY.js@0GgmZ1kIPg1ZE65AyfWf#CheckRow
+
+Comments: WPILib 2027 adds a second command library, Commands v3, and FormWork writes code for both.
+
+- **Command library badge** shows which library FormWork is writing for, for example "Commands v2 · auto" or "Commands v3 · chosen". Its menu, "Write code for", has Auto, v2 and v3, each with a one-line explanation. Auto works the library out from the project's build file, vendor libraries and imports. A choice is saved in Convex for that computer, so every teammate on it gets the same setting. The badge turns yellow with a warning icon when a project uses both libraries, or uses a WPILib version older than 2027. It appears above the editor for Java files, and in a smaller form on Create Subsystem and Create Command.
+- **V3CommandOptions** replaces the v2 options on Create Command in a v3 project. It asks for:
+  - **Shape:** a Command class, a factory method added to a mechanism, or a class that implements Command. Choosing the last one shows a warning Message, "Most commands don't need this."
+  - **What it does:** run until a condition, run for a time, repeat forever, or "Staged" (start, wait for something to happen, then do the rest).
+  - **Run code only when cancelled**, which adds whenCanceled(…).
+- **ChoiceGroup** is a labelled set of options, each with a short hint under it, for choices that need explaining. **CheckRow** is a checkbox with a label and a hint.
+
+In a v3 project, Subsystems are called Mechanisms, the word WPILib v3 uses, on the buttons and page titles.
+
+### New authentication workflow
+
+Designed in: Home (https://formwork.framer.ai/), Register Team (https://formwork.framer.ai/register-team) and Reset Password (https://formwork.framer.ai/reset-password)
+
+- Text Field (code component): https://framer.com/m/TextField-fWBGG4.js@S3omFXE0rd8GJWY31tml
+- Button: https://framer.com/m/Button-ApG4op.js@S4Er3i22qdFq8A3cj5X9
+- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL
+- Top Bar: https://framer.com/m/Top-Bar-yVMpVx.js@J04qNsO5xD9YtGSO63UT
+
+Comments: The account workflow didn't need new design components. Activation, the email address and Forgot password are built from the existing Text Field, Button, Message and Top Bar, laid out as cards on the page and connected to Convex by code overrides. The pages are described in section B.
+
+- **Text Field** has a new **Field** setting, which names what the box holds: team name, email, password, confirm password, activation key, computer name, Anthropic API key, reset code or new password. Buttons and messages on the same page read the value from there.
+- **Activation Card** (Home): a Message that names where the key was sent, or the last problem, then the key field and Activate. Under it, "Send a new key" and "Change email". "Change email" opens a row with an email field and "Send key to this address".
+- **Team created card** (Register Team): replaces the form after registering, names the address the key went to, and links to Home with "Enter activation key".
+- **Reset Password cards:** three cards, one for each step (team name, code and new password, done). Only the current step's card is shown.
+- **Top Bar** shows the team name and Log out on the Activation view too.
+
+Buttons that wait on the server change their label while waiting, for example "Activating…", "Sending…" and "Setting password…".
+
+### API key handling
+
+Designed in: Home (https://formwork.framer.ai/) and Code Explorer
+
+- Text Field (code component): https://framer.com/m/TextField-fWBGG4.js@S3omFXE0rd8GJWY31tml
+- Button: https://framer.com/m/Button-ApG4op.js@S4Er3i22qdFq8A3cj5X9
+- Message: https://framer.com/m/Message-2PQGTo.js@x24KNIxGF6HpGZ1vJnpL
+
+Comments: Each team's AI requests run on its own Anthropic API key, saved in the **API Key Card** on Home, below the team's computers.
+
+- **The card** has a Message, a Text Field (Field: Anthropic API key), Save, and Remove. Remove appears only when a key is saved.
+- **The field is always a password field**, and a saved key is never shown again. The Message only says whether a key is saved, and since when.
+- **States:** no key, key saved (with its date), saving, rejected by Anthropic, Anthropic couldn't be reached to check it, and too many tries. Each has its own message, so a student knows whether to fix the key or try again later.
+- **In Code Explorer**, AI appears only once a key is saved. Without one, the AI Line assistant button is hidden and the Ask AI panel stays collapsed. Removing the key turns AI off again.
