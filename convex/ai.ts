@@ -12,7 +12,7 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { openTeamKey } from "./teamApiKey";
-import { AI_EFFORT, AI_FALLBACK_BETA, AI_MODEL, MAX_OUTPUT_TOKENS } from "./lib/aiModel";
+import { AI_EFFORT, AI_FALLBACK_BETA, AI_MODEL, AI_TIMEOUT_MS, MAX_OUTPUT_TOKENS } from "./lib/aiModel";
 import {
   askSchema,
   askSystemPrompt,
@@ -116,7 +116,7 @@ async function reserve(
 
 /** Calls the model for JSON matching `schema`. Throws AIRequestError with a message for the team member. */
 async function callModel(apiKey: ApiKey, system: string, content: string, schema: Record<string, unknown>): Promise<unknown> {
-  const client = new Anthropic({ apiKey: apiKey.key, maxRetries: 1 });
+  const client = new Anthropic({ apiKey: apiKey.key, maxRetries: 1, timeout: AI_TIMEOUT_MS });
   let response;
   try {
     response = await client.beta.messages.create({
@@ -138,12 +138,22 @@ async function callModel(apiKey: ApiKey, system: string, content: string, schema
       console.warn("AI request rejected: a team's API key no longer works");
       throw new AIRequestError("Anthropic rejected your team’s API key. Save a new one on Home.");
     }
+    // Both are kinds of APIError, so they must be checked before it (and a timeout is a
+    // kind of connection error)
+    if (error instanceof Anthropic.APIConnectionTimeoutError) {
+      console.error("AI request timed out");
+      throw new AIRequestError("The assistant took too long to answer. Try again, or ask for something smaller.");
+    }
+    if (error instanceof Anthropic.APIConnectionError) {
+      console.error("AI request failed to connect");
+      throw new AIRequestError("FormWork couldn’t reach the AI service. Try again in a minute.");
+    }
     if (error instanceof Anthropic.APIError) {
       console.error(`AI request failed with status ${error.status}`);
       throw new AIRequestError("The assistant couldn’t respond. Try again.");
     }
-    console.error("AI request failed to connect");
-    throw new AIRequestError("The assistant couldn’t respond. Check your internet connection and try again.");
+    console.error("AI request failed unexpectedly");
+    throw new AIRequestError("The assistant couldn’t respond. Try again.");
   }
   if (response.stop_reason === "refusal") {
     throw new AIRequestError("The assistant can’t help with that request. Try asking about your robot code.");

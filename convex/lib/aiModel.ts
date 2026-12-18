@@ -10,3 +10,8 @@ export const AI_EFFORT = "medium" as const;
 export const AI_FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 export const MAX_OUTPUT_TOKENS = 8000;
+
+// How long to wait for one attempt. The SDK's default is 10 minutes, which would leave
+// a student waiting and could outlast the Convex action, so the request would never be
+// given back. There's one retry, so the longest wait is about twice this.
+export const AI_TIMEOUT_MS = 60_000;

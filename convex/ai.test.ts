@@ -3,15 +3,19 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import { setup, registerTeamWithApiKey } from "./test.setup";
+import { AI_TIMEOUT_MS } from "./lib/aiModel";
 
 const create = vi.fn();
+/** The timeout each Anthropic client was made with. */
+const clientTimeouts: unknown[] = [];
 
 vi.mock("@anthropic-ai/sdk", async (importOriginal) => {
   const actual: any = await importOriginal();
   // Same class (so the typed error classes stay), with the API call replaced
   class FakeAnthropic extends actual.default {
-    constructor(options: unknown) {
+    constructor(options: { timeout?: number }) {
       super(options);
+      clientTimeouts.push(options.timeout);
       (this as any).beta = { messages: { create } };
     }
   }
@@ -40,7 +44,10 @@ async function used(as: any) {
   return (await as.query(api.aiUsage.current, { month: new Date().toISOString().slice(0, 7) }))!.used;
 }
 
-beforeEach(() => create.mockReset());
+beforeEach(() => {
+  create.mockReset();
+  clientTimeouts.length = 0;
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("AI Line assistant", () => {
@@ -177,6 +184,35 @@ describe("budget, failures and limits", () => {
     const r = await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: [] });
     expect(r).toMatchObject({ status: "error", budget: { used: 0 } });
     expect(await used(as)).toBe(0);
+  });
+
+  test("a connection failure or a timeout says so and gives the request back", async () => {
+    const t = setup();
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { APIConnectionError, APIConnectionTimeoutError } = (await vi.importActual<any>("@anthropic-ai/sdk")).default;
+
+    create.mockRejectedValueOnce(new APIConnectionError({ cause: new TypeError("fetch failed") }));
+    const offline = await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: [] });
+    expect(offline).toMatchObject({ status: "error", message: expect.stringContaining("couldn’t reach the AI service"), budget: { used: 0 } });
+    expect(errorLog).toHaveBeenLastCalledWith("AI request failed to connect");
+
+    create.mockRejectedValueOnce(new APIConnectionTimeoutError());
+    const slow = await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [] });
+    expect(slow).toMatchObject({ status: "error", message: expect.stringContaining("took too long"), budget: { used: 0 } });
+    expect(errorLog).toHaveBeenLastCalledWith("AI request timed out");
+
+    expect(await used(as)).toBe(0);
+  });
+
+  test("both tools set a timeout instead of the SDK's 10 minutes", async () => {
+    const t = setup();
+    const { as } = await registerTeamWithApiKey(t, "Robo Rams");
+    modelReturns(goodSuggestion);
+    await as.action(api.ai.lineAssist, { openFile: intake, line: 4, instruction: "", otherFiles: [] });
+    modelReturns({ answer: "Yes.", code: null, locations: [], lookedAt: [], missingContext: null, note: null });
+    await as.action(api.ai.askAI, { question: "Hi", openFile: intake, otherFiles: [] });
+    expect(clientTimeouts).toEqual([AI_TIMEOUT_MS, AI_TIMEOUT_MS]);
   });
 
   test("a refusal, an unreadable answer or a cut-off answer give the request back", async () => {

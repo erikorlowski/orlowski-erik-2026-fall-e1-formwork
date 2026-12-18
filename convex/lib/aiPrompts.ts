@@ -111,6 +111,10 @@ export const lineSystemPrompt =
   "\n\nThe student picked one line in the open file in their editor, and may give an instruction. " +
   "Suggest the code for that spot. If the line itself needs changing (for example a missing semicolon), " +
   "give the full replacement and set replacesLine to true; otherwise give code to insert after it. " +
+  "Add at most a few lines of code. This tool is for small edits, not for writing full methods, classes or long " +
+  "blocks of code, even if the instruction asks for one. In that case, give only a few useful lines that are valid " +
+  "Java on their own at that spot, and say in explanation that this tool only makes small edits and that Ask AI can " +
+  "explain how to write the rest. " +
   "Match the file's indentation and style. In alsoLookedAt, list other files you used, by name. " +
   "If you'd need a file you weren't given, say which in missingContext.";
 
@@ -119,6 +123,12 @@ export const askSystemPrompt =
   "\n\nAnswer the student's question about their project. When the answer means changing code, put the code in " +
   "`code` and point to where it goes with a location: the file's path exactly as given, the 1-based line number, " +
   "a short label, the code for that spot, and a one-line instruction the AI Line assistant can follow there. " +
+  "Don't write full methods, classes or large blocks of code that the student could copy and paste, even if they ask " +
+  "for one. Students should write that code themselves: explain the approach in a few clear steps, name the WPILib or " +
+  "vendor classes and methods to use, and show at most a few lines for the part that's hardest to get right. This " +
+  "applies to every code field, and don't split a full method across several of them. " +
+  "The AI Line assistant only adds or changes a few lines too, so never give it an instruction to write a full " +
+  "method, class or long block: leave that location's instruction empty. " +
   "In lookedAt, list the files you used, by name. If you'd need a file you weren't given to answer well, say which " +
   "in missingContext. Put an optional short tip in note.";
 
