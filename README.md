@@ -1,6 +1,8 @@
 # FormWork
 
-FormWork is a web app that helps high school FIRST Robotics Competition (FRC) teams write their robot's Java code. Students describe what they want in forms, such as a Subsystem with two motors, a Command or a plain class. FormWork writes the Java files straight into the team's robot project on their computer. It also has an editor for the project, a template-based Code Wizard, and two AI helpers, Ask AI and the AI Line assistant, which run on the team's own Anthropic API key.
+FormWork is a web app that helps high school FIRST Robotics Competition (FRC) students write code. In essence, the challenge of teaching students how to program in FRC is to take them from learning where the semi-colon key is on the keyboard, to being able to use Object Oriented Java, complete with Lambdas and asynchronous routines in the space of a month. Predictably, students become so overwhelmed with the syntax of Java and the WPILib, that instead of learning the logic of programming, they're simply learning to listen to a mentor tell them where the comma goes.
+
+ This is where FormWork comes in. Instead of students needing to memorize complex syntax, students describe what they want in forms, such as a Subsystem with two motors, a Command or a plain class. FormWork writes the Java files straight into the team's robot project on their computer. It also has an editor for the project, a template-based Code Wizard, and two AI helpers, Ask AI and the AI Line assistant, which run on the team's own Anthropic API key.
 
 - **Front end:** a Framer site ("O Erik – FormWork"). It is built from canvas components and React code components, with code overrides that connect the canvas to data.
 - **Back end:** [Convex](https://convex.dev), in [convex/](convex/) in this repository. It holds accounts, computers, settings, the catalog and the AI calls.
@@ -10,16 +12,16 @@ FormWork is a web app that helps high school FIRST Robotics Competition (FRC) te
 
 ## 1. Handoff specification
 
-This section is for a development team that has never seen FormWork. It covers what to build, the states each part can be in, the data it needs, and the edge cases we already ran into. The details of every backend function, including what it takes, what it gives back and which screen calls it, are in [milestone4.md](milestone4.md). The design system (colors, type, spacing, motion) and the reasons behind the design choices are in [milestone3.md](milestone3.md).
+This section is for a development team that has never seen FormWork. It covers what to build, the states each part can be in, the data it needs, and the edge cases we already ran into. The details of every backend function, including what it takes, what it gives back and which screen calls it, are in the Milestone 4 submission. The design system (colors, type, spacing, motion) and the reasons behind the design choices are in the Milestone 3 submission.
 
 ### 1.1 Who uses it, and the main flow
 
 The users are students on an FRC team, working on a school or team laptop, often in a hurry during a build session. One team shares one account. The team name is the username, and everyone on the team uses the same password.
 
-1. A team **registers** with a team name, an email address and a password, then **activates** the account with a key emailed to that address.
-2. On **Home**, the team **sets up a Computer**: it names the laptop it's using and picks the robot project folder on it.
-3. Choosing that Computer opens **Code Explorer**: a file tree, a Java editor and the Ask AI panel.
-4. From Code Explorer, **New Subsystem**, **New Command** and **New Class** open a **Create page** in a new tab. The student fills in a form, watches the Java preview, and presses Create. The file is written to disk, the tab closes, and Code Explorer opens the new file.
+1. A team registers with a team name, an email address and a password, then activates the account with a key emailed to that address.
+2. On Home, the team sets up a Computer: it names the laptop it's using and picks the robot project folder on it.
+3. Choosing that Computer opens Code Explorer: a file tree, a Java editor and the Ask AI panel.
+4. From Code Explorer, New Subsystem, New Command and New Class open a Create page in a new tab. The student fills in a form, watches the Java preview, and presses Create. The file is written to disk, the tab closes, and Code Explorer opens the new file.
 
 ### 1.2 Site map
 
